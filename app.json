@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Moving To Israel",
+    "slug": "moving-to-israel",
+    "version": "0.1.0",
+    "scheme": "moving-to-israel",
+    "orientation": "portrait",
+    "ios": { "supportsTablet": true },
+    "android": {},
+    "plugins": ["expo-router"]
+  }
+}

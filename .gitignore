@@ -4,3 +4,8 @@ node_modules/
 dist/
 .env*.local
 .DS_Store
+expo-env.d.ts
+web-build/
+*.tsbuildinfo
+/ios
+/android

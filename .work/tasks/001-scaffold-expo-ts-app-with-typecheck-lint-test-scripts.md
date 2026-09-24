@@ -1,5 +1,5 @@
 # Scaffold Expo TS app with typecheck lint test scripts
-Status: todo
+Status: done
 
 ## Goal
 Create the Expo + TypeScript app mirroring ../edc-visualisation config and versions (see docs/STACK.md).
