@@ -1,5 +1,5 @@
 # Repositories for profile, tasks, subtasks, milestones, bucket
-Status: todo
+Status: done
 
 ## Goal
 Typed CRUD functions over the DB.
