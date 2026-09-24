@@ -1,5 +1,5 @@
 # Drizzle schema and migrations for core tables
-Status: todo
+Status: done
 
 ## Goal
 Set up expo-sqlite + Drizzle with tables: profile, tasks, subtasks, milestones, bucket_items.

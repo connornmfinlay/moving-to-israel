@@ -1,0 +1,40 @@
+import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+
+// Calendar dates use YYYY-MM-DD; reminder timestamps use UTC ISO 8601 strings.
+export const profile = sqliteTable('profile', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  moveDate: text('move_date'),
+});
+
+export const tasks = sqliteTable('tasks', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  title: text('title').notNull(),
+  category: text('category').notNull(),
+  deadline: text('deadline'),
+  notes: text('notes'),
+  links: text('links', { mode: 'json' }).$type<string[]>().notNull().default([]),
+  reminderAt: text('reminder_at'),
+  done: integer('done', { mode: 'boolean' }).notNull().default(false),
+});
+
+export const subtasks = sqliteTable('subtasks', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  taskId: integer('task_id').notNull().references(() => tasks.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  done: integer('done', { mode: 'boolean' }).notNull().default(false),
+});
+
+export const milestones = sqliteTable('milestones', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  title: text('title').notNull(),
+  date: text('date'),
+  done: integer('done', { mode: 'boolean' }).notNull().default(false),
+});
+
+export const bucketItems = sqliteTable('bucket_items', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  title: text('title').notNull(),
+  notes: text('notes'),
+  done: integer('done', { mode: 'boolean' }).notNull().default(false),
+});
