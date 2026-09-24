@@ -1,8 +1,9 @@
 # Project workflow
 
 App: a personal "Moving to Israel" companion (move checklist, quick capture, Israel
-bucket list, countdown, AI assistant). Brief in `docs/PROJECT.md`. Tech stack is not
-chosen yet; update `scripts/check.sh` and this file once it is.
+bucket list, countdown, AI assistant). Brief in `docs/PROJECT.md`. Stack (see `docs/STACK.md`):
+Expo/React Native + TypeScript, expo-sqlite + Drizzle, Claude API via thin proxy,
+react-native-maps, jest-expo. npm scripts: `typecheck`, `lint`, `test`.
 
 - Run `scripts/check.sh` after code changes (typecheck, lint, tests).
 - Keep user data (documents, dates, personal notes) local/private by default.

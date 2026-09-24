@@ -1,0 +1,18 @@
+# AI proxy endpoint
+Status: todo
+
+## Goal
+Thin proxy (Cloudflare Worker) holding the Claude API key.
+
+## Acceptance criteria
+- Accepts snapshot + question, requires per-install token, rate limited
+- Uses tool-use to return structured task suggestions
+- Under ~100 lines, kept outside app bundle
+- Handler unit test with mocked fetch
+
+## Files likely touched
+- proxy/worker.ts, proxy/README.md, proxy/test/worker.test.ts
+
+## Out of scope
+- App client
+- Document attachments or vault (never built)

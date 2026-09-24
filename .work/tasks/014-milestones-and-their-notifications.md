@@ -1,0 +1,18 @@
+# Milestones and their notifications
+Status: todo
+
+## Goal
+Generate and show milestones from move date.
+
+## Acceptance criteria
+- Milestones: 3 months, 1 month, 1 week, moving day, first month in Israel
+- Shown on dashboard with done/upcoming state
+- Local notifications scheduled for each future milestone
+- Tests for date computation
+
+## Files likely touched
+- src/logic/milestones.ts, src/plan/persist.ts, app/(tabs)/index.tsx, tests/milestones.test.ts
+
+## Out of scope
+- Full timeline visualisation
+- Document attachments or vault (never built)
