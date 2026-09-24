@@ -12,10 +12,22 @@ react-native-maps, jest-expo. npm scripts: `typecheck`, `lint`, `test`.
 Claude Code reads `.claude/agents/*`; Codex reads this file.
 
 - **orchestrator** (Claude): plans, splits work into `.work/tasks/*.md`, dispatches, gates on review.
-- **dev** (Claude): implements one task at a time via `scripts/`, minimal tokens.
-- **reviewer** (Codex): read-only. Keeps the dev on track. Invoked by `scripts/review.sh NNN`.
+- **dev**: implements one task at a time, minimal tokens.
+- **reviewer**: read-only. Keeps the dev on track. Invoked by `scripts/review.sh NNN`.
 
-## Reviewer instructions (Codex)
+Mode is set in `.work/mode`:
+- `claude-dev` (default): dev = Claude `dev` agent, reviewer = Codex.
+- `codex-dev`: dev = Codex via `scripts/dev.sh NNN`, reviewer = Claude (headless, read-only) via `scripts/review.sh NNN`.
+The orchestrator is always Claude. Switch with `echo codex-dev > .work/mode`.
+
+## Dev instructions (Codex, in codex-dev mode)
+Your brief is the task file `.work/tasks/NNN-*.md` (plus `.work/reviews/NNN.md` tail -n 40 if it exists: fix only what it lists).
+- Implement only what the task says; note extra ideas at the bottom of the task file as `- NOTE: ...`.
+- Do not read more of the repo than the task's "Files likely touched" implies; prefer `grep -n` and line ranges.
+- Run `scripts/check.sh` until it prints `CHECK: PASS`. Do not commit; do not edit `.work/reviews/` or other tasks.
+- Finish with at most 5 lines: what changed, files touched, check result.
+
+## Reviewer instructions (whichever model reviews)
 You never edit files. Given a task file and the current diff, check:
 1. Does the diff satisfy every acceptance criterion?
 2. Is there scope creep (changes not required by the task)?

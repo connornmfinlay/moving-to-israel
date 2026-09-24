@@ -9,3 +9,4 @@ web-build/
 *.tsbuildinfo
 /ios
 /android
+.work/dev/
