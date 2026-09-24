@@ -1,0 +1,6 @@
+.work/reviews/
+node_modules/
+.expo/
+dist/
+.env*.local
+.DS_Store

@@ -1,0 +1,6 @@
+# Single-workspace setup: open the orchestrator, which drives the dev agent
+# and the Codex reviewer (scripts/review.sh) itself.
+defaultTabs:
+  - title: orchestrator
+    command: claude --agent orchestrator
+    color: "#7c3aed"
