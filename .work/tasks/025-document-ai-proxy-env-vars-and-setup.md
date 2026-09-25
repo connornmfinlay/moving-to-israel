@@ -1,5 +1,5 @@
 # Document AI proxy env vars and setup
-Status: todo
+Status: done
 
 ## Goal
 The app reads EXPO_PUBLIC_AI_PROXY_URL and EXPO_PUBLIC_AI_INSTALL_TOKEN but nothing documents them.
