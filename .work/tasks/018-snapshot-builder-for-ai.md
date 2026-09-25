@@ -1,5 +1,5 @@
 # Snapshot builder for AI
-Status: todo
+Status: done
 
 ## Goal
 Build minimal JSON snapshot of user data.
