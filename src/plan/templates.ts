@@ -23,9 +23,11 @@ export type PlanProfile = {
   household?: 'alone' | 'family' | null;
 };
 
-/** Every listed condition must hold. Unanswered profile fields never satisfy a condition. */
+/** Every listed condition must hold. Unanswered profile fields never satisfy a condition, except `notAliyah`, which also holds when aliyah is unanswered. */
 export type Rule = {
   makingAliyah?: boolean;
+  /** Holds when makingAliyah is false or unanswered: generic essentials for non-olim. */
+  notAliyah?: true;
   hasPets?: boolean;
   shipping?: boolean;
   household?: 'alone' | 'family';
@@ -60,7 +62,7 @@ export const TEMPLATES: TaskTemplate[] = [
   },
   {
     id: 'entry-visa', title: 'Arrange Israeli visa or residency status', category: 'immigration', offsetDays: -120,
-    when: { makingAliyah: false },
+    when: { notAliyah: true },
     links: ['https://www.gov.il/en/departments/population_and_immigration_authority'],
   },
   {
@@ -78,7 +80,7 @@ export const TEMPLATES: TaskTemplate[] = [
   { id: 'choose-city', title: 'Choose which city to live in', category: 'housing', offsetDays: -120, when: { hasCity: false } },
   {
     id: 'temporary-housing', title: 'Book temporary housing for arrival', category: 'housing', offsetDays: -30,
-    when: { makingAliyah: false },
+    when: { notAliyah: true },
   },
   {
     id: 'absorption-housing', title: 'Arrange housing or absorption centre', category: 'housing', offsetDays: -30,
@@ -103,7 +105,7 @@ export const TEMPLATES: TaskTemplate[] = [
   },
   {
     id: 'private-insurance', title: 'Buy private health insurance', category: 'healthcare', offsetDays: -14,
-    when: { makingAliyah: false },
+    when: { notAliyah: true },
   },
 
   // Work / study
@@ -139,7 +141,7 @@ export const TEMPLATES: TaskTemplate[] = [
   },
 
   // Travel
-  { id: 'book-flight', title: 'Book flight to Israel', category: 'travel', offsetDays: -60, when: { makingAliyah: false } },
+  { id: 'book-flight', title: 'Book flight to Israel', category: 'travel', offsetDays: -60, when: { notAliyah: true } },
   { id: 'airport-pickup', title: 'Arrange airport pickup', category: 'travel', offsetDays: -7 },
 
   // Home-country admin

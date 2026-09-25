@@ -20,6 +20,7 @@ function cityOf(profile: PlanProfile): string | null {
 export function matches(rule: Rule | undefined, profile: PlanProfile): boolean {
   if (!rule) return true;
   if (rule.makingAliyah !== undefined && profile.makingAliyah !== rule.makingAliyah) return false;
+  if (rule.notAliyah && profile.makingAliyah === true) return false;
   if (rule.hasPets !== undefined && profile.hasPets !== rule.hasPets) return false;
   if (rule.shipping !== undefined && profile.shipping !== rule.shipping) return false;
   if (rule.household !== undefined && profile.household !== rule.household) return false;

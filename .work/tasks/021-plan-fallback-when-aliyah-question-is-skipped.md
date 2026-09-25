@@ -1,5 +1,5 @@
 # Plan fallback when aliyah question is skipped
-Status: todo
+Status: done
 
 ## Goal
 If makingAliyah is null, the plan currently drops visa/status, arrival housing, health cover and flight tasks. Keep those essentials.

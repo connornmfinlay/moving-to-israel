@@ -22,6 +22,13 @@ describe('matches', () => {
     expect(matches(undefined, {})).toBe(true);
   });
 
+  it('notAliyah holds unless aliyah was answered yes', () => {
+    expect(matches({ notAliyah: true }, {})).toBe(true);
+    expect(matches({ notAliyah: true }, { makingAliyah: null })).toBe(true);
+    expect(matches({ notAliyah: true }, { makingAliyah: false })).toBe(true);
+    expect(matches({ notAliyah: true }, { makingAliyah: true })).toBe(false);
+  });
+
   it('matches occupation lists and city presence', () => {
     expect(matches({ occupation: ['work', 'study'] }, { occupation: 'study' })).toBe(true);
     expect(matches({ occupation: ['work'] }, { occupation: 'neither' })).toBe(false);
@@ -64,6 +71,16 @@ describe('generatePlan', () => {
     expect(got).toEqual(expect.arrayContaining(['student-visa', 'enrol', 'entry-visa', 'private-insurance', 'choose-city']));
     for (const id of ['aliyah-application', 'pet-import', 'shipping-quotes', 'job-search', 'register-school', 'ulpan']) {
       expect(got).not.toContain(id);
+    }
+  });
+
+  it('skipped aliyah question keeps generic visa, housing, health and flight tasks', () => {
+    for (const makingAliyah of [null, undefined]) {
+      const got = ids({ moveDate: '2027-03-01', makingAliyah });
+      expect(got).toEqual(expect.arrayContaining(['entry-visa', 'temporary-housing', 'private-insurance', 'book-flight']));
+      for (const id of ['aliyah-application', 'aliyah-visa', 'absorption-housing', 'kupat-holim', 'student-visa']) {
+        expect(got).not.toContain(id);
+      }
     }
   });
 
