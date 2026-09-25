@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { isCalendarDate } from '../logic/dates';
 
@@ -16,6 +16,8 @@ type Props = {
   task: TaskDetailTask;
   onSave: (update: TaskDetailUpdate) => void;
   onOpenLink: (url: string) => void;
+  /** Extra content rendered below the links, e.g. the subtask list. */
+  children?: ReactNode;
 };
 
 /** Returns the trimmed URL if it is an http(s) URL, otherwise null. */
@@ -28,7 +30,7 @@ const input = { borderWidth: 1, borderColor: '#d1d5db', borderRadius: 6, padding
 const button = { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 6, backgroundColor: '#e5e7eb' } as const;
 
 /** View/edit a task's title, deadline, notes and links. */
-export function TaskDetail({ task, onSave, onOpenLink }: Props) {
+export function TaskDetail({ task, onSave, onOpenLink, children }: Props) {
   const [title, setTitle] = useState(task.title);
   const [deadline, setDeadline] = useState(task.deadline ?? '');
   const [notes, setNotes] = useState(task.notes ?? '');
@@ -108,6 +110,7 @@ export function TaskDetail({ task, onSave, onOpenLink }: Props) {
           <Text>Add link</Text>
         </Pressable>
       </View>
+      {children}
       {error ? <Text accessibilityRole="alert" style={{ color: '#b91c1c' }}>{error}</Text> : null}
       <Pressable accessibilityRole="button" onPress={save} style={button}>
         <Text>Save</Text>

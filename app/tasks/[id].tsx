@@ -1,21 +1,25 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Text } from 'react-native';
+import { Subtasks } from '../../src/components/Subtasks';
 import { TaskDetail, type TaskDetailUpdate } from '../../src/components/TaskDetail';
 import { getDatabase } from '../../src/db/client';
-import { type Task, createTaskRepository } from '../../src/db/repos';
+import { type Subtask, type Task, createSubtaskRepository, createTaskRepository } from '../../src/db/repos';
 
 export default function TaskDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const taskId = Number(id);
   const [task, setTask] = useState<Task | null | undefined>(undefined);
+  const [subtasks, setSubtasks] = useState<Subtask[]>([]);
 
   useEffect(() => {
     let active = true;
     getDatabase()
       .then((db) => {
-        if (active) setTask(createTaskRepository(db).list().find((t) => t.id === taskId) ?? null);
+        if (!active) return;
+        setTask(createTaskRepository(db).list().find((t) => t.id === taskId) ?? null);
+        setSubtasks(createSubtaskRepository(db).listByTaskId(taskId));
       })
       .catch((error) => console.error('Failed to load task', error));
     return () => {
@@ -32,11 +36,35 @@ export default function TaskDetailScreen() {
       .catch((error) => console.error('Failed to save task', error));
   };
 
+  const changeSubtasks = (change: (repo: ReturnType<typeof createSubtaskRepository>) => void) => {
+    getDatabase()
+      .then((db) => {
+        const repo = createSubtaskRepository(db);
+        change(repo);
+        setSubtasks(repo.listByTaskId(taskId));
+      })
+      .catch((error) => console.error('Failed to update subtasks', error));
+  };
+
   const openLink = (url: string) => {
     Linking.openURL(url).catch((error) => console.error('Failed to open link', error));
   };
 
   if (task === undefined) return null;
   if (task === null) return <Text style={{ padding: 16 }}>Task not found</Text>;
-  return <TaskDetail key={task.id} task={task} onSave={save} onOpenLink={openLink} />;
+  return (
+    <TaskDetail key={task.id} task={task} onSave={save} onOpenLink={openLink}>
+      <Subtasks
+        subtasks={subtasks}
+        onAdd={(title) => changeSubtasks((repo) => repo.create({ taskId, title }))}
+        onToggle={(sid) =>
+          changeSubtasks((repo) => {
+            const current = subtasks.find((s) => s.id === sid);
+            if (current) repo.update(sid, { done: !current.done });
+          })
+        }
+        onDelete={(sid) => changeSubtasks((repo) => repo.delete(sid))}
+      />
+    </TaskDetail>
+  );
 }

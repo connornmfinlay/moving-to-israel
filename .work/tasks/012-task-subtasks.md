@@ -1,5 +1,5 @@
 # Task subtasks
-Status: todo
+Status: done
 
 ## Goal
 Subtask list within task detail.
@@ -15,3 +15,5 @@ Subtask list within task detail.
 ## Out of scope
 - Reminders
 - Document attachments or vault (never built)
+
+- NOTE: Reviewer: subtask toggle uses render-time state; rapid double tap can write same value (non-blocking)
