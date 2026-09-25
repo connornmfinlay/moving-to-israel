@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { TaskList, type TaskListTask, categoryLabel, groupByCategory } from '../src/components/TaskList';
@@ -80,5 +80,40 @@ describe('groupByCategory', () => {
     ]).map(([c]) => c);
     expect(groups).toEqual(['immigration', 'after-arrival', 'alpha', 'zeta']);
     expect(categoryLabel('home-admin')).toBe('Home admin');
+  });
+});
+
+type RouteTask = TaskListTask & { reminderNotificationId: string | null };
+
+describe('tasks route reminders', () => {
+  const mockCancel = jest.fn().mockResolvedValue(undefined);
+  const mockRepo = {
+    rows: [] as RouteTask[],
+    list: jest.fn(() => mockRepo.rows),
+    toggleDone: jest.fn((id: number) => {
+      const row = mockRepo.rows.find((t) => t.id === id);
+      if (row) row.done = !row.done;
+      return row;
+    }),
+    update: jest.fn(),
+  };
+
+  beforeAll(() => {
+    jest.doMock('expo-router', () => ({
+      useRouter: () => ({ push: jest.fn() }),
+      useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]),
+    }));
+    jest.doMock('../src/db/client', () => ({ getDatabase: () => Promise.resolve({}) }));
+    jest.doMock('../src/db/repos', () => ({ createTaskRepository: () => mockRepo }));
+    jest.doMock('../src/notifications', () => ({ reminders: { cancel: mockCancel } }));
+  });
+
+  it('cancels the stored notification when a task is marked done', async () => {
+    mockRepo.rows = [{ id: 1, title: 'Find flat', category: 'housing', deadline: null, done: false, reminderNotificationId: 'notif-1' }];
+    const Tasks = jest.requireActual<{ default: () => JSX.Element }>('../app/tasks/index').default;
+    await render(<Tasks />);
+    await fireEvent.press(await screen.findByRole('checkbox', { name: 'Mark Find flat done' }));
+    await waitFor(() => expect(mockRepo.update).toHaveBeenCalledWith(1, { reminderNotificationId: null }));
+    expect(mockCancel).toHaveBeenCalledWith('notif-1');
   });
 });

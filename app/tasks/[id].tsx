@@ -5,6 +5,7 @@ import { Subtasks } from '../../src/components/Subtasks';
 import { TaskDetail, type TaskDetailUpdate } from '../../src/components/TaskDetail';
 import { getDatabase } from '../../src/db/client';
 import { type Subtask, type Task, createSubtaskRepository, createTaskRepository } from '../../src/db/repos';
+import { reminders } from '../../src/notifications';
 
 export default function TaskDetailScreen() {
   const router = useRouter();
@@ -28,9 +29,27 @@ export default function TaskDetailScreen() {
   }, [taskId]);
 
   const save = (update: TaskDetailUpdate) => {
-    getDatabase()
-      .then((db) => {
-        createTaskRepository(db).update(taskId, update);
+    if (!task) return;
+    // Reschedule when the time or notification title changes, or retry if an earlier attempt failed.
+    const reminderChanged =
+      update.reminderAt !== task.reminderAt ||
+      (!!update.reminderAt && update.title !== task.title) ||
+      (!!update.reminderAt && !task.reminderNotificationId && !task.done);
+    const notificationId = reminderChanged
+      ? reminders
+          .replace(
+            task.reminderNotificationId,
+            update.reminderAt && !task.done ? { title: update.title, at: update.reminderAt } : null,
+          )
+          .catch((error) => {
+            // Never lose the task edits because of a notification failure.
+            console.error('Failed to schedule reminder', error);
+            return null;
+          })
+      : Promise.resolve(task.reminderNotificationId);
+    Promise.all([getDatabase(), notificationId])
+      .then(([db, reminderNotificationId]) => {
+        createTaskRepository(db).update(taskId, { ...update, reminderNotificationId });
         router.back();
       })
       .catch((error) => console.error('Failed to save task', error));

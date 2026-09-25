@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { daysUntil, isOverdue } from '../src/logic/dates';
+import { daysUntil, formatLocalDateTime, isOverdue, parseLocalDateTime } from '../src/logic/dates';
 import { nextUp, percentReady, tasksThisWeek, type ProgressTask } from '../src/logic/progress';
 
 // Local noon, 2026-09-25 (a Friday).
@@ -87,5 +87,21 @@ describe('tasksThisWeek', () => {
       task(6, null), // undated, excluded
     ];
     expect(ids(tasksThisWeek(tasks, now))).toEqual([4, 1, 2]);
+  });
+});
+
+describe('local date-time reminders', () => {
+  it('round-trips local "YYYY-MM-DD HH:MM" through UTC ISO', () => {
+    const iso = parseLocalDateTime(' 2026-10-01 09:30 ');
+    expect(iso).toBe(new Date(2026, 9, 1, 9, 30).toISOString());
+    expect(formatLocalDateTime(iso)).toBe('2026-10-01 09:30');
+  });
+
+  it('rejects malformed or impossible values', () => {
+    for (const bad of ['', '2026-10-01', '2026-13-01 09:00', '2026-02-30 09:00', '2026-10-01 25:00', '2026-10-01 9:00']) {
+      expect(parseLocalDateTime(bad)).toBeNull();
+    }
+    expect(formatLocalDateTime(null)).toBe('');
+    expect(formatLocalDateTime('nope')).toBe('');
   });
 });

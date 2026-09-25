@@ -1,0 +1,72 @@
+import { type NotificationsApi, createReminders } from '../src/notifications';
+
+const now = new Date('2026-09-25T10:00:00Z');
+const future = '2026-10-01T09:00:00.000Z';
+
+function mockApi(permission: { granted: boolean; canAskAgain: boolean }, requestGrants = true) {
+  return {
+    getPermissionsAsync: jest.fn().mockResolvedValue(permission),
+    requestPermissionsAsync: jest.fn().mockResolvedValue({ granted: requestGrants, canAskAgain: true }),
+    scheduleNotificationAsync: jest.fn().mockResolvedValue('notif-1'),
+    cancelScheduledNotificationAsync: jest.fn().mockResolvedValue(undefined),
+  } satisfies Record<keyof NotificationsApi, jest.Mock>;
+}
+
+const asApi = (api: ReturnType<typeof mockApi>) => api as unknown as NotificationsApi;
+
+describe('reminders', () => {
+  it('schedules without prompting when permission is already granted', async () => {
+    const api = mockApi({ granted: true, canAskAgain: true });
+    const id = await createReminders(asApi(api), () => now).schedule({ title: 'Renew passport', at: future });
+    expect(id).toBe('notif-1');
+    expect(api.requestPermissionsAsync).not.toHaveBeenCalled();
+    const request = api.scheduleNotificationAsync.mock.calls[0][0];
+    expect(request.content.body).toBe('Renew passport');
+    expect(request.trigger.date).toEqual(new Date(future));
+  });
+
+  it('requests permission lazily on first schedule', async () => {
+    const api = mockApi({ granted: false, canAskAgain: true });
+    const reminders = createReminders(asApi(api), () => now);
+    expect(api.getPermissionsAsync).not.toHaveBeenCalled();
+    expect(await reminders.schedule({ title: 'T', at: future })).toBe('notif-1');
+    expect(api.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns null when permission is denied', async () => {
+    const denied = mockApi({ granted: false, canAskAgain: true }, false);
+    expect(await createReminders(asApi(denied), () => now).schedule({ title: 'T', at: future })).toBeNull();
+    expect(denied.scheduleNotificationAsync).not.toHaveBeenCalled();
+
+    const blocked = mockApi({ granted: false, canAskAgain: false });
+    expect(await createReminders(asApi(blocked), () => now).schedule({ title: 'T', at: future })).toBeNull();
+    expect(blocked.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('does not schedule reminders in the past or invalid times', async () => {
+    const api = mockApi({ granted: true, canAskAgain: true });
+    const reminders = createReminders(asApi(api), () => now);
+    expect(await reminders.schedule({ title: 'T', at: '2026-09-24T09:00:00.000Z' })).toBeNull();
+    expect(await reminders.schedule({ title: 'T', at: 'nope' })).toBeNull();
+    expect(api.scheduleNotificationAsync).not.toHaveBeenCalled();
+  });
+
+  it('cancels a stored notification id and ignores null', async () => {
+    const api = mockApi({ granted: true, canAskAgain: true });
+    const reminders = createReminders(asApi(api), () => now);
+    await reminders.cancel(null);
+    expect(api.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
+    await reminders.cancel('notif-9');
+    expect(api.cancelScheduledNotificationAsync).toHaveBeenCalledWith('notif-9');
+  });
+
+  it('replace cancels the previous notification then schedules the new one', async () => {
+    const api = mockApi({ granted: true, canAskAgain: true });
+    const reminders = createReminders(asApi(api), () => now);
+    expect(await reminders.replace('old', { title: 'T', at: future })).toBe('notif-1');
+    expect(api.cancelScheduledNotificationAsync).toHaveBeenCalledWith('old');
+    expect(await reminders.replace('notif-1', null)).toBeNull();
+    expect(api.cancelScheduledNotificationAsync).toHaveBeenLastCalledWith('notif-1');
+    expect(api.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
+  });
+});

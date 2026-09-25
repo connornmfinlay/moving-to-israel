@@ -22,6 +22,7 @@ export const tasks = sqliteTable('tasks', {
   notes: text('notes'),
   links: text('links', { mode: 'json' }).$type<string[]>().notNull().default([]),
   reminderAt: text('reminder_at'),
+  reminderNotificationId: text('reminder_notification_id'),
   done: integer('done', { mode: 'boolean' }).notNull().default(false),
 });
 

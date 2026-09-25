@@ -28,6 +28,7 @@ describe('task detail', () => {
       deadline: '2027-01-05',
       notes: 'Bring photos',
       links: ['https://gov.il/passport'],
+      reminderAt: null,
     });
   });
 
@@ -66,6 +67,40 @@ describe('task detail', () => {
     expect(screen.queryByText('https://gov.il/passport')).toBeNull();
     await fireEvent.press(screen.getByText('Save'));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ links: ['https://nbn.org.il'] }));
+  });
+});
+
+describe('task detail reminder', () => {
+  it('sets a future reminder as a UTC ISO timestamp', async () => {
+    const { onSave, ui } = setup();
+    await render(ui);
+    await fireEvent.changeText(screen.getByLabelText('Reminder'), '2099-01-02 08:15');
+    await fireEvent.press(screen.getByText('Save'));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ reminderAt: new Date(2099, 0, 2, 8, 15).toISOString() }),
+    );
+  });
+
+  it('clears an existing reminder', async () => {
+    const onSave = jest.fn();
+    const reminderAt = new Date(2099, 0, 2, 8, 15).toISOString();
+    await render(<TaskDetail task={{ ...task, reminderAt }} onSave={onSave} onOpenLink={jest.fn()} />);
+    expect(screen.getByLabelText('Reminder').props.value).toBe('2099-01-02 08:15');
+    await fireEvent.press(screen.getByText('Clear reminder'));
+    await fireEvent.press(screen.getByText('Save'));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ reminderAt: null }));
+  });
+
+  it('rejects malformed or past reminders', async () => {
+    const { onSave, ui } = setup();
+    await render(ui);
+    await fireEvent.changeText(screen.getByLabelText('Reminder'), 'tomorrow');
+    await fireEvent.press(screen.getByText('Save'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Reminder must be YYYY-MM-DD HH:MM');
+    await fireEvent.changeText(screen.getByLabelText('Reminder'), '2000-01-01 09:00');
+    await fireEvent.press(screen.getByText('Save'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Reminder must be in the future');
+    expect(onSave).not.toHaveBeenCalled();
   });
 });
 

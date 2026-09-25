@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { TaskList } from '../../src/components/TaskList';
 import { getDatabase } from '../../src/db/client';
 import { type Task, createTaskRepository } from '../../src/db/repos';
+import { reminders } from '../../src/notifications';
 
 export default function Tasks() {
   const router = useRouter();
@@ -26,7 +27,13 @@ export default function Tasks() {
     getDatabase()
       .then((db) => {
         const repo = createTaskRepository(db);
-        repo.toggleDone(id);
+        const updated = repo.toggleDone(id);
+        if (updated?.done && updated.reminderNotificationId) {
+          reminders
+            .cancel(updated.reminderNotificationId)
+            .then(() => repo.update(id, { reminderNotificationId: null }))
+            .catch((error) => console.error('Failed to cancel reminder', error));
+        }
         setTasks(repo.list());
       })
       .catch((error) => console.error('Failed to update task', error));

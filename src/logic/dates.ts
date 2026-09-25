@@ -34,3 +34,27 @@ export function isOverdue(deadline: string | null | undefined, now: Date = new D
 export function isCalendarDate(date: string | null | undefined): date is string {
   return !!date && parseDay(date) !== null;
 }
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** Parses local "YYYY-MM-DD HH:MM" into a UTC ISO 8601 timestamp; null if invalid. */
+export function parseLocalDateTime(input: string): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/.exec(input.trim());
+  if (!match) return null;
+  const [year, month, day, hour, minute] = match.slice(1).map(Number);
+  const date = new Date(year, month - 1, day, hour, minute);
+  const roundTrips =
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day &&
+    date.getHours() === hour &&
+    date.getMinutes() === minute;
+  return roundTrips ? date.toISOString() : null;
+}
+
+/** Formats a UTC ISO 8601 timestamp as local "YYYY-MM-DD HH:MM"; empty string if missing or invalid. */
+export function formatLocalDateTime(iso: string | null | undefined): string {
+  const date = iso ? new Date(iso) : null;
+  if (!date || Number.isNaN(date.getTime())) return '';
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}

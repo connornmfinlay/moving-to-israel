@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { isCalendarDate } from '../logic/dates';
+import { formatLocalDateTime, isCalendarDate, parseLocalDateTime } from '../logic/dates';
 
 export type TaskDetailTask = {
   id: number;
@@ -8,9 +8,13 @@ export type TaskDetailTask = {
   deadline: string | null;
   notes: string | null;
   links: string[];
+  /** UTC ISO 8601 timestamp. */
+  reminderAt?: string | null;
 };
 
-export type TaskDetailUpdate = Pick<TaskDetailTask, 'title' | 'deadline' | 'notes' | 'links'>;
+export type TaskDetailUpdate = Pick<TaskDetailTask, 'title' | 'deadline' | 'notes' | 'links'> & {
+  reminderAt: string | null;
+};
 
 type Props = {
   task: TaskDetailTask;
@@ -29,10 +33,11 @@ export function normalizeLink(input: string): string | null {
 const input = { borderWidth: 1, borderColor: '#d1d5db', borderRadius: 6, padding: 8 } as const;
 const button = { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 6, backgroundColor: '#e5e7eb' } as const;
 
-/** View/edit a task's title, deadline, notes and links. */
+/** View/edit a task's title, deadline, reminder, notes and links. */
 export function TaskDetail({ task, onSave, onOpenLink, children }: Props) {
   const [title, setTitle] = useState(task.title);
   const [deadline, setDeadline] = useState(task.deadline ?? '');
+  const [reminder, setReminder] = useState(formatLocalDateTime(task.reminderAt));
   const [notes, setNotes] = useState(task.notes ?? '');
   const [links, setLinks] = useState(task.links);
   const [newLink, setNewLink] = useState('');
@@ -51,12 +56,18 @@ export function TaskDetail({ task, onSave, onOpenLink, children }: Props) {
     const trimmedDeadline = deadline.trim();
     if (!trimmedTitle) return setError('Title is required');
     if (trimmedDeadline && !isCalendarDate(trimmedDeadline)) return setError('Deadline must be YYYY-MM-DD');
+    const reminderAt = reminder.trim() ? parseLocalDateTime(reminder) : null;
+    if (reminder.trim() && !reminderAt) return setError('Reminder must be YYYY-MM-DD HH:MM');
+    if (reminderAt && reminderAt !== task.reminderAt && new Date(reminderAt) <= new Date()) {
+      return setError('Reminder must be in the future');
+    }
     setError(null);
     onSave({
       title: trimmedTitle,
       deadline: trimmedDeadline || null,
       notes: notes.trim() || null,
       links,
+      reminderAt,
     });
   };
 
@@ -72,6 +83,21 @@ export function TaskDetail({ task, onSave, onOpenLink, children }: Props) {
         onChangeText={setDeadline}
         style={input}
       />
+      <Text>Reminder</Text>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <TextInput
+          accessibilityLabel="Reminder"
+          placeholder="YYYY-MM-DD HH:MM"
+          value={reminder}
+          onChangeText={setReminder}
+          style={[input, { flex: 1 }]}
+        />
+        {reminder ? (
+          <Pressable accessibilityRole="button" onPress={() => setReminder('')} style={button}>
+            <Text>Clear reminder</Text>
+          </Pressable>
+        ) : null}
+      </View>
       <Text>Notes</Text>
       <TextInput
         accessibilityLabel="Notes"

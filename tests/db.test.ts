@@ -47,7 +47,7 @@ describe('core database migration', () => {
     );
     expect(sqlite.prepare('SELECT * FROM tasks WHERE id = 2').get()).toEqual({
       id: 2, title: task.title, category: task.category, deadline: task.deadline,
-      notes: task.notes, links: JSON.stringify(task.links), reminder_at: task.reminderAt, done: 1,
+      notes: task.notes, links: JSON.stringify(task.links), reminder_at: task.reminderAt, reminder_notification_id: null, done: 1,
     });
   });
 
