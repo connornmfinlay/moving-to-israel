@@ -8,7 +8,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "eslint app src tests drizzle.config.ts babel.config.js metro.config.js",
+    "lint": "eslint app src tests proxy drizzle.config.ts babel.config.js metro.config.js",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit",
     "test": "jest --runInBand"
@@ -46,7 +46,8 @@
   "jest": {
     "preset": "jest-expo",
     "testMatch": [
-      "<rootDir>/tests/**/*.test.ts?(x)"
+      "<rootDir>/tests/**/*.test.ts?(x)",
+      "<rootDir>/proxy/test/**/*.test.ts"
     ]
   }
 }

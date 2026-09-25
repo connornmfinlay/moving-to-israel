@@ -1,6 +1,6 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": { "strict": true, "types": ["jest", "react", "node"] },
-  "include": ["app/**/*.ts", "app/**/*.tsx", "src/**/*.ts", "tests/**/*.ts", "drizzle.config.ts", "expo-env.d.ts"],
+  "include": ["app/**/*.ts", "app/**/*.tsx", "src/**/*.ts", "tests/**/*.ts", "proxy/**/*.ts", "drizzle.config.ts", "expo-env.d.ts"],
   "exclude": ["node_modules"]
 }
