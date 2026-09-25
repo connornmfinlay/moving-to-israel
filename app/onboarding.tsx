@@ -2,8 +2,9 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Button, Text, TextInput, View } from 'react-native';
 import { getDatabase } from '../src/db/client';
-import { createProfileRepository } from '../src/db/repos';
+import { createProfileRepository, createSubtaskRepository, createTaskRepository } from '../src/db/repos';
 import { type Answers, QUESTIONS, saveAnswers, validateAnswer } from '../src/onboarding/questions';
+import { persistPlan } from '../src/plan/persist';
 
 export default function Onboarding() {
   const router = useRouter();
@@ -25,7 +26,9 @@ export default function Onboarding() {
     if (!isLast) return setStep(step + 1);
     setSaving(true);
     try {
-      saveAnswers(createProfileRepository(await getDatabase()), answers);
+      const db = await getDatabase();
+      const profile = saveAnswers(createProfileRepository(db), answers);
+      persistPlan({ tasks: createTaskRepository(db), subtasks: createSubtaskRepository(db) }, profile);
       router.replace('/');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save your answers.');
