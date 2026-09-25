@@ -1,0 +1,36 @@
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { TaskList } from '../../src/components/TaskList';
+import { getDatabase } from '../../src/db/client';
+import { type Task, createTaskRepository } from '../../src/db/repos';
+
+export default function Tasks() {
+  const router = useRouter();
+  const [tasks, setTasks] = useState<Task[]>([]);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      getDatabase()
+        .then((db) => {
+          if (active) setTasks(createTaskRepository(db).list());
+        })
+        .catch((error) => console.error('Failed to load tasks', error));
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+
+  const toggleDone = useCallback((id: number) => {
+    getDatabase()
+      .then((db) => {
+        const repo = createTaskRepository(db);
+        repo.toggleDone(id);
+        setTasks(repo.list());
+      })
+      .catch((error) => console.error('Failed to update task', error));
+  }, []);
+
+  return <TaskList tasks={tasks} onToggleDone={toggleDone} onOpenTask={(id) => router.push(`/tasks/${id}`)} />;
+}

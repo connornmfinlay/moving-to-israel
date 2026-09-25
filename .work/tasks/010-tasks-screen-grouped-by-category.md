@@ -1,5 +1,5 @@
 # Tasks screen grouped by category
-Status: todo
+Status: done
 
 ## Goal
 Tab listing all tasks grouped by category with done toggle.
@@ -16,3 +16,5 @@ Tab listing all tasks grouped by category with done toggle.
 ## Out of scope
 - Detail editing, subtasks
 - Document attachments or vault (never built)
+
+- NOTE: No nav entry to /tasks from the dashboard yet; consider adding a link or tab bar.
