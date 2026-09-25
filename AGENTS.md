@@ -18,7 +18,8 @@ Claude Code reads `.claude/agents/*`; Codex reads this file.
 Mode is set in `.work/mode`:
 - `claude-dev` (default): dev = Claude `dev` agent, reviewer = Codex.
 - `codex-dev`: dev = Codex via `scripts/dev.sh NNN`, reviewer = Claude (headless, read-only) via `scripts/review.sh NNN`.
-The orchestrator is always Claude. Switch with `echo codex-dev > .work/mode`.
+- `claude-all`: dev = Claude `dev` agent, reviewer = Claude (headless, read-only) via `scripts/review.sh NNN`.
+The orchestrator is always Claude. Switch with e.g. `echo claude-all > .work/mode`.
 
 ## Dev instructions (Codex, in codex-dev mode)
 Your brief is the task file `.work/tasks/NNN-*.md` (plus `.work/reviews/NNN.md` tail -n 40 if it exists: fix only what it lists).
