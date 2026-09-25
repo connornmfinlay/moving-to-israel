@@ -16,3 +16,5 @@ Thin proxy (Cloudflare Worker) holding the Claude API key.
 ## Out of scope
 - App client
 - Document attachments or vault (never built)
+
+- NOTE: Orchestrator: load the claude-api skill first for current model id and tool-use request/response shape. No real API key anywhere in repo; read it from a Worker secret/env.
