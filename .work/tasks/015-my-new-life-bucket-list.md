@@ -11,7 +11,7 @@ Tab for excitement items with an 'excited about' view.
 - Component test
 
 ## Files likely touched
-- app/(tabs)/life.tsx, tests/life.test.tsx
+- app/life.tsx (no (tabs) group; route /life), tests/life.test.tsx
 
 ## Out of scope
 - Photos, map, quick capture

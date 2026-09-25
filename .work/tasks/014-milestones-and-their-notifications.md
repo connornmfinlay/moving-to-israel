@@ -11,7 +11,7 @@ Generate and show milestones from move date.
 - Tests for date computation
 
 ## Files likely touched
-- src/logic/milestones.ts, src/plan/persist.ts, app/(tabs)/index.tsx, tests/milestones.test.ts
+- src/logic/milestones.ts, src/plan/persist.ts, app/index.tsx + src/components/Dashboard.tsx (no (tabs) group), tests/milestones.test.ts
 
 ## Out of scope
 - Full timeline visualisation
