@@ -1,5 +1,5 @@
 # Milestones and their notifications
-Status: todo
+Status: done
 
 ## Goal
 Generate and show milestones from move date.
@@ -16,3 +16,5 @@ Generate and show milestones from move date.
 ## Out of scope
 - Full timeline visualisation
 - Document attachments or vault (never built)
+
+- NOTE: Reviewer: milestone notification ids are discarded; store them when move date becomes editable

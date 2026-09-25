@@ -12,6 +12,8 @@ export type Reminder = {
   title: string;
   /** UTC ISO 8601 timestamp. */
   at: string;
+  /** Notification title; defaults to 'Task reminder'. */
+  heading?: string;
 };
 
 /**
@@ -27,12 +29,12 @@ export function createReminders(api: NotificationsApi = Notifications, now: () =
     return (await api.requestPermissionsAsync()).granted;
   }
 
-  async function schedule({ title, at }: Reminder): Promise<string | null> {
+  async function schedule({ title, at, heading = 'Task reminder' }: Reminder): Promise<string | null> {
     const date = new Date(at);
     if (Number.isNaN(date.getTime()) || date.getTime() <= now().getTime()) return null;
     if (!(await ensurePermission())) return null;
     return api.scheduleNotificationAsync({
-      content: { title: 'Task reminder', body: title },
+      content: { title: heading, body: title },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
     });
   }

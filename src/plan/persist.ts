@@ -1,4 +1,6 @@
 import type { NewSubtask, NewTask, Task } from '../db/repos';
+import { milestoneNotifyAt, milestonesFor } from '../logic/milestones';
+import type { Reminders } from '../notifications';
 import { generatePlan } from './generate';
 import type { PlanProfile } from './templates';
 
@@ -25,4 +27,23 @@ export function persistPlan(store: PlanStore, profile: PlanProfile): number {
     for (const title of item.subtasks) store.subtasks.create({ taskId: task.id, title });
   }
   return plan.length;
+}
+
+/**
+ * Schedules a local notification for each milestone still in the future.
+ * Call once, when the plan is first persisted, to avoid duplicate notifications.
+ * Returns the ids of the notifications that were scheduled.
+ */
+export async function scheduleMilestones(
+  reminders: Pick<Reminders, 'schedule'>,
+  moveDate: string | null | undefined,
+  now: Date = new Date(),
+): Promise<string[]> {
+  const ids: string[] = [];
+  for (const milestone of milestonesFor(moveDate, now)) {
+    if (milestone.state === 'done') continue;
+    const id = await reminders.schedule({ heading: 'Move milestone', title: milestone.label, at: milestoneNotifyAt(milestone) });
+    if (id) ids.push(id);
+  }
+  return ids;
 }

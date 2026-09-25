@@ -1,5 +1,6 @@
 import { ScrollView, Text, View } from 'react-native';
 import { daysUntil } from '../logic/dates';
+import { type Milestone, milestonesFor } from '../logic/milestones';
 import { type ProgressTask, nextUp, percentReady, tasksThisWeek } from '../logic/progress';
 import { Countdown } from './Countdown';
 import { ProgressRing } from './ProgressRing';
@@ -35,7 +36,31 @@ function TaskSection({ title, tasks, empty, onOpenTask, now }: {
   );
 }
 
-/** Home dashboard: countdown, percent-ready ring, next-up and this-week task lists. */
+function MilestoneSection({ milestones }: { milestones: readonly Milestone[] }) {
+  if (milestones.length === 0) return null;
+  return (
+    <View style={{ alignSelf: 'stretch' }}>
+      <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: '600', marginBottom: 4 }}>
+        Milestones
+      </Text>
+      {milestones.map((milestone) => {
+        const done = milestone.state === 'done';
+        return (
+          <View
+            key={milestone.key}
+            accessibilityLabel={`${milestone.label}, ${milestone.date}, ${done ? 'done' : 'upcoming'}`}
+            style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}
+          >
+            <Text style={{ color: done ? '#6b7280' : '#111827' }}>{`${done ? '\u2713' : '\u25CB'} ${milestone.label}`}</Text>
+            <Text style={{ color: '#6b7280' }}>{milestone.date}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Home dashboard: countdown, percent-ready ring, milestones, next-up and this-week task lists. */
 export function Dashboard({ moveDate, tasks, onOpenTask, now = new Date() }: Props) {
   const done = tasks.filter((task) => task.done).length;
   return (
@@ -45,6 +70,7 @@ export function Dashboard({ moveDate, tasks, onOpenTask, now = new Date() }: Pro
       <Text style={{ color: '#6b7280' }}>
         {tasks.length === 0 ? 'No tasks yet' : `${done} of ${tasks.length} tasks done`}
       </Text>
+      <MilestoneSection milestones={milestonesFor(moveDate, now)} />
       <TaskSection title="Next up" tasks={nextUp(tasks, 3)} empty="All caught up" onOpenTask={onOpenTask} now={now} />
       <TaskSection
         title="This week"
