@@ -1,6 +1,7 @@
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Modal, Pressable, Text } from 'react-native';
+import { NavBar } from '../src/components/NavBar';
 import { type Capture, QuickCapture, saveCapture } from '../src/components/QuickCapture';
 import { getDatabase } from '../src/db/client';
 import { createBucketItemRepository, createProfileRepository, createTaskRepository } from '../src/db/repos';
@@ -45,6 +46,7 @@ export default function RootLayout() {
       <Stack>
         <Stack.Screen name="onboarding" options={{ title: 'Welcome', gestureEnabled: false }} />
       </Stack>
+      {pathname !== '/onboarding' ? <NavBar pathname={pathname} onNavigate={(route) => router.navigate(route)} /> : null}
       {pathname !== '/onboarding' ? (
         <Pressable
           accessibilityRole="button"
@@ -53,7 +55,7 @@ export default function RootLayout() {
           style={{
             position: 'absolute',
             right: 20,
-            bottom: 32,
+            bottom: 96,
             width: 56,
             height: 56,
             borderRadius: 28,

@@ -1,5 +1,5 @@
 # App navigation between main screens
-Status: todo
+Status: done
 
 ## Goal
 Screens like /tasks exist but nothing links to them. Add simple navigation between the main screens.
