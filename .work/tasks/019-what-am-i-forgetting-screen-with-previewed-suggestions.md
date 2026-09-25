@@ -1,5 +1,5 @@
 # What am I forgetting screen with previewed suggestions
-Status: todo
+Status: done
 
 ## Goal
 AI screen calling proxy and previewing suggestions before saving.
@@ -16,3 +16,5 @@ AI screen calling proxy and previewing suggestions before saving.
 ## Out of scope
 - Assistant elsewhere in app
 - Document attachments or vault (never built)
+
+- NOTE: No nav entry to /forgetting yet (Dashboard link out of listed files). Proxy URL/token read from EXPO_PUBLIC_AI_PROXY_URL / EXPO_PUBLIC_AI_INSTALL_TOKEN; not documented in README yet.
