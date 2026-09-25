@@ -4,11 +4,13 @@ import { Dashboard } from '../src/components/Dashboard';
 import { ProgressRing, ringGeometry } from '../src/components/ProgressRing';
 
 const now = new Date(2027, 0, 1, 12);
-const task = (done: boolean) => ({ deadline: null, done });
+let nextId = 1;
+const task = (done: boolean) => ({ id: nextId++, title: `Task ${nextId}`, deadline: null, done });
+const noop = () => {};
 
 describe('home dashboard', () => {
   it('shows days until the move and percent ready', async () => {
-    await render(<Dashboard moveDate="2027-01-31" tasks={[task(true), task(false), task(false), task(true)]} now={now} />);
+    await render(<Dashboard moveDate="2027-01-31" tasks={[task(true), task(false), task(false), task(true)]} now={now} onOpenTask={noop} />);
     expect(screen.getByText('30')).toBeTruthy();
     expect(screen.getByText('days until your move')).toBeTruthy();
     expect(screen.getByText('50%')).toBeTruthy();
@@ -16,7 +18,7 @@ describe('home dashboard', () => {
   });
 
   it('renders sensibly with zero tasks and no move date', async () => {
-    await render(<Dashboard moveDate={null} tasks={[]} now={now} />);
+    await render(<Dashboard moveDate={null} tasks={[]} now={now} onOpenTask={noop} />);
     expect(screen.getByText('0%')).toBeTruthy();
     expect(screen.getByText('No tasks yet')).toBeTruthy();
     expect(screen.getByText('Set your moving date')).toBeTruthy();

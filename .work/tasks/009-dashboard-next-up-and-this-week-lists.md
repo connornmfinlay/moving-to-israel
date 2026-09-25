@@ -1,5 +1,5 @@
 # Dashboard Next up and This week lists
-Status: todo
+Status: done
 
 ## Goal
 Add top-3 next-up tasks and this-week list to the dashboard.
@@ -16,3 +16,5 @@ Add top-3 next-up tasks and this-week list to the dashboard.
 ## Out of scope
 - Task detail screen
 - Document attachments or vault (never built)
+
+- NOTE: Dashboard is app/index.tsx + src/components/Dashboard.tsx (no (tabs) dir). Rows push /tasks/[id]; that route does not exist yet (detail screen out of scope).

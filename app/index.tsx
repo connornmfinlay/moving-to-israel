@@ -1,10 +1,11 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Dashboard } from '../src/components/Dashboard';
 import { getDatabase } from '../src/db/client';
 import { type Task, createProfileRepository, createTaskRepository } from '../src/db/repos';
 
 export default function Home() {
+  const router = useRouter();
   const [moveDate, setMoveDate] = useState<string | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
 
@@ -24,5 +25,5 @@ export default function Home() {
     }, []),
   );
 
-  return <Dashboard moveDate={moveDate} tasks={tasks} />;
+  return <Dashboard moveDate={moveDate} tasks={tasks} onOpenTask={(id) => router.push(`/tasks/${id}`)} />;
 }
