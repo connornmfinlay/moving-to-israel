@@ -1,5 +1,5 @@
 # Remember quick capture
-Status: todo
+Status: done
 
 ## Goal
 Quick capture input turning text into a task, bucket item, or dated reminder.
@@ -16,3 +16,5 @@ Quick capture input turning text into a task, bucket item, or dated reminder.
 ## Out of scope
 - AI parsing
 - Document attachments or vault (never built)
+
+- NOTE: Captured tasks default to category 'home-admin' and bucket items to 'wishes'; a category picker could be added later. The date field sets the task deadline, not a timed reminder.

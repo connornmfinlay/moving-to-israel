@@ -1,11 +1,15 @@
-import { Stack, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { Stack, usePathname, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Modal, Pressable, Text } from 'react-native';
+import { type Capture, QuickCapture, saveCapture } from '../src/components/QuickCapture';
 import { getDatabase } from '../src/db/client';
-import { createProfileRepository } from '../src/db/repos';
+import { createBucketItemRepository, createProfileRepository, createTaskRepository } from '../src/db/repos';
 import { needsOnboarding } from '../src/onboarding/questions';
 
 export default function RootLayout() {
   const router = useRouter();
+  const pathname = usePathname();
+  const [capturing, setCapturing] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -19,9 +23,51 @@ export default function RootLayout() {
     };
   }, [router]);
 
+  const save = useCallback(
+    (capture: Capture) => {
+      getDatabase()
+        .then((db) => {
+          const route = saveCapture(
+            { tasks: createTaskRepository(db), bucketItems: createBucketItemRepository(db) },
+            capture,
+          );
+          setCapturing(false);
+          // Navigating (re)focuses the target list, which reloads from the repo.
+          router.navigate(route);
+        })
+        .catch((error) => console.error('Failed to save capture', error));
+    },
+    [router],
+  );
+
   return (
-    <Stack>
-      <Stack.Screen name="onboarding" options={{ title: 'Welcome', gestureEnabled: false }} />
-    </Stack>
+    <>
+      <Stack>
+        <Stack.Screen name="onboarding" options={{ title: 'Welcome', gestureEnabled: false }} />
+      </Stack>
+      {pathname !== '/onboarding' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Quick capture"
+          onPress={() => setCapturing(true)}
+          style={{
+            position: 'absolute',
+            right: 20,
+            bottom: 32,
+            width: 56,
+            height: 56,
+            borderRadius: 28,
+            backgroundColor: '#2563eb',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ color: 'white', fontSize: 28 }}>+</Text>
+        </Pressable>
+      ) : null}
+      <Modal visible={capturing} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setCapturing(false)}>
+        <QuickCapture onSave={save} onCancel={() => setCapturing(false)} />
+      </Modal>
+    </>
   );
 }
