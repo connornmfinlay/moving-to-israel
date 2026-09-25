@@ -83,10 +83,11 @@ describe('groupByCategory', () => {
   });
 });
 
-type RouteTask = TaskListTask & { reminderNotificationId: string | null };
+type RouteTask = TaskListTask & { reminderNotificationId: string | null; reminderAt?: string | null };
 
 describe('tasks route reminders', () => {
   const mockCancel = jest.fn().mockResolvedValue(undefined);
+  const mockReplace = jest.fn().mockResolvedValue('notif-2');
   const mockRepo = {
     rows: [] as RouteTask[],
     list: jest.fn(() => mockRepo.rows),
@@ -105,7 +106,7 @@ describe('tasks route reminders', () => {
     }));
     jest.doMock('../src/db/client', () => ({ getDatabase: () => Promise.resolve({}) }));
     jest.doMock('../src/db/repos', () => ({ createTaskRepository: () => mockRepo }));
-    jest.doMock('../src/notifications', () => ({ reminders: { cancel: mockCancel } }));
+    jest.doMock('../src/notifications', () => ({ reminders: { cancel: mockCancel, replace: mockReplace } }));
   });
 
   it('cancels the stored notification when a task is marked done', async () => {
@@ -115,5 +116,18 @@ describe('tasks route reminders', () => {
     await fireEvent.press(await screen.findByRole('checkbox', { name: 'Mark Find flat done' }));
     await waitFor(() => expect(mockRepo.update).toHaveBeenCalledWith(1, { reminderNotificationId: null }));
     expect(mockCancel).toHaveBeenCalledWith('notif-1');
+  });
+
+  it('reschedules the reminder and stores the new id when a task is marked not done', async () => {
+    const reminderAt = '2099-01-02T08:15:00.000Z';
+    mockRepo.update.mockClear();
+    mockRepo.rows = [
+      { id: 1, title: 'Find flat', category: 'housing', deadline: null, done: true, reminderAt, reminderNotificationId: null },
+    ];
+    const Tasks = jest.requireActual<{ default: () => JSX.Element }>('../app/tasks/index').default;
+    await render(<Tasks />);
+    await fireEvent.press(await screen.findByRole('checkbox', { name: 'Mark Find flat not done' }));
+    await waitFor(() => expect(mockRepo.update).toHaveBeenCalledWith(1, { reminderNotificationId: 'notif-2' }));
+    expect(mockReplace).toHaveBeenCalledWith(null, { title: 'Find flat', at: reminderAt });
   });
 });

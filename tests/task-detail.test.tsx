@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { TaskDetail, type TaskDetailTask, normalizeLink } from '../src/components/TaskDetail';
 
 const task: TaskDetailTask = {
@@ -111,5 +111,71 @@ describe('normalizeLink', () => {
     expect(normalizeLink('file:///etc/passwd')).toBeNull();
     expect(normalizeLink('example.com')).toBeNull();
     expect(normalizeLink('https://')).toBeNull();
+  });
+});
+
+describe('task detail route reminders', () => {
+  const reminderAt = new Date(2099, 0, 2, 8, 15).toISOString();
+  const mockBack = jest.fn();
+  const mockReplace = jest.fn();
+  const mockUpdate = jest.fn();
+  const mockTask = {
+    id: 7, title: 'Renew passport', category: 'immigration', deadline: null, notes: null, links: [],
+    done: false, reminderAt, reminderNotificationId: 'notif-1',
+  };
+
+  beforeAll(() => {
+    jest.doMock('expo-router', () => ({
+      useRouter: () => ({ back: mockBack }),
+      useLocalSearchParams: () => ({ id: '7' }),
+    }));
+    jest.doMock('../src/db/client', () => ({ getDatabase: () => Promise.resolve({}) }));
+    jest.doMock('../src/db/repos', () => ({
+      createTaskRepository: () => ({ list: () => [mockTask], update: mockUpdate }),
+      createSubtaskRepository: () => ({ listByTaskId: () => [] }),
+    }));
+    jest.doMock('../src/notifications', () => ({ reminders: { replace: mockReplace } }));
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockReplace.mockImplementation(async (_prev: string | null, next: unknown) => (next ? 'notif-2' : null));
+  });
+
+  async function renderRoute() {
+    const Screen = jest.requireActual<{ default: () => JSX.Element }>('../app/tasks/[id]').default;
+    await render(<Screen />);
+    await screen.findByLabelText('Reminder');
+  }
+
+  it('cancels the stored notification when the reminder is cleared', async () => {
+    await renderRoute();
+    await fireEvent.press(screen.getByText('Clear reminder'));
+    await fireEvent.press(screen.getByText('Save'));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(mockReplace).toHaveBeenCalledWith('notif-1', null);
+    expect(mockUpdate).toHaveBeenCalledWith(7, expect.objectContaining({ reminderAt: null, reminderNotificationId: null }));
+  });
+
+  it('replaces the notification when the reminder time changes', async () => {
+    await renderRoute();
+    await fireEvent.changeText(screen.getByLabelText('Reminder'), '2099-03-04 10:00');
+    await fireEvent.press(screen.getByText('Save'));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    const at = new Date(2099, 2, 4, 10, 0).toISOString();
+    expect(mockReplace).toHaveBeenCalledWith('notif-1', { title: 'Renew passport', at });
+    expect(mockUpdate).toHaveBeenCalledWith(7, expect.objectContaining({ reminderAt: at, reminderNotificationId: 'notif-2' }));
+  });
+
+  it('still saves the task when scheduling fails', async () => {
+    mockReplace.mockRejectedValue(new Error('boom'));
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    await renderRoute();
+    await fireEvent.changeText(screen.getByLabelText('Reminder'), '2099-03-04 10:00');
+    await fireEvent.press(screen.getByText('Save'));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(mockUpdate).toHaveBeenCalledWith(7, expect.objectContaining({ reminderNotificationId: null }));
+    expect(error).toHaveBeenCalledWith('Failed to schedule reminder', expect.any(Error));
+    error.mockRestore();
   });
 });

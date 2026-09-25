@@ -1,5 +1,5 @@
 # Reminder follow-ups: foreground handler, reschedule on undone, Android config
-Status: todo
+Status: done
 
 ## Goal
 Close gaps left by task 013.
@@ -15,3 +15,5 @@ Close gaps left by task 013.
 
 ## Out of scope
 - Milestone notifications
+
+- NOTE: Reviewer: race if task re-marked done before replace resolves; re-check done before storing id (non-blocking)

@@ -33,6 +33,12 @@ export default function Tasks() {
             .cancel(updated.reminderNotificationId)
             .then(() => repo.update(id, { reminderNotificationId: null }))
             .catch((error) => console.error('Failed to cancel reminder', error));
+        } else if (updated && !updated.done && updated.reminderAt) {
+          // Past reminders are not scheduled and store null.
+          reminders
+            .replace(updated.reminderNotificationId, { title: updated.title, at: updated.reminderAt })
+            .then((reminderNotificationId) => repo.update(id, { reminderNotificationId }))
+            .catch((error) => console.error('Failed to reschedule reminder', error));
         }
         setTasks(repo.list());
       })

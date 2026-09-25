@@ -7,6 +7,10 @@
     "orientation": "portrait",
     "ios": { "supportsTablet": true },
     "android": {},
-    "plugins": ["expo-router", "expo-sqlite"]
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      ["expo-notifications", { "defaultChannel": "reminders" }]
+    ]
   }
 }

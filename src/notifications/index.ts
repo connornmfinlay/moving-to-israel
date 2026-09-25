@@ -1,4 +1,8 @@
 import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+
+/** Android notification channel used for task reminders (also the app.json default channel). */
+export const REMINDER_CHANNEL_ID = 'reminders';
 
 export type NotificationsApi = Pick<
   typeof Notifications,
@@ -35,7 +39,7 @@ export function createReminders(api: NotificationsApi = Notifications, now: () =
     if (!(await ensurePermission())) return null;
     return api.scheduleNotificationAsync({
       content: { title: heading, body: title },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date, channelId: REMINDER_CHANNEL_ID },
     });
   }
 
@@ -55,5 +59,31 @@ export function createReminders(api: NotificationsApi = Notifications, now: () =
 }
 
 export type Reminders = ReturnType<typeof createReminders>;
+
+export type SetupApi = Pick<typeof Notifications, 'setNotificationHandler' | 'setNotificationChannelAsync'>;
+
+/**
+ * Call once at startup: shows reminders while the app is in the foreground and,
+ * on Android, creates the reminder channel. Does not request permission.
+ */
+export async function configureNotifications(
+  api: SetupApi = Notifications,
+  os: typeof Platform.OS = Platform.OS,
+): Promise<void> {
+  api.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+  if (os === 'android') {
+    await api.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
+      name: 'Task reminders',
+      importance: Notifications.AndroidImportance.HIGH,
+    });
+  }
+}
 
 export const reminders = createReminders();

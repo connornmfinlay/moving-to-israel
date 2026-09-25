@@ -1,4 +1,4 @@
-import { type NotificationsApi, createReminders } from '../src/notifications';
+import { type NotificationsApi, REMINDER_CHANNEL_ID, type SetupApi, configureNotifications, createReminders } from '../src/notifications';
 
 const now = new Date('2026-09-25T10:00:00Z');
 const future = '2026-10-01T09:00:00.000Z';
@@ -23,6 +23,7 @@ describe('reminders', () => {
     const request = api.scheduleNotificationAsync.mock.calls[0][0];
     expect(request.content.body).toBe('Renew passport');
     expect(request.trigger.date).toEqual(new Date(future));
+    expect(request.trigger.channelId).toBe(REMINDER_CHANNEL_ID);
   });
 
   it('requests permission lazily on first schedule', async () => {
@@ -68,5 +69,26 @@ describe('reminders', () => {
     expect(await reminders.replace('notif-1', null)).toBeNull();
     expect(api.cancelScheduledNotificationAsync).toHaveBeenLastCalledWith('notif-1');
     expect(api.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('configureNotifications', () => {
+  function setupApi() {
+    return { setNotificationHandler: jest.fn(), setNotificationChannelAsync: jest.fn().mockResolvedValue(null) };
+  }
+
+  it('shows notifications in the foreground and creates the Android channel', async () => {
+    const api = setupApi();
+    await configureNotifications(api as unknown as SetupApi, 'android');
+    const behavior = await api.setNotificationHandler.mock.calls[0][0].handleNotification();
+    expect(behavior).toEqual(expect.objectContaining({ shouldShowBanner: true, shouldShowList: true }));
+    expect(api.setNotificationChannelAsync).toHaveBeenCalledWith(REMINDER_CHANNEL_ID, expect.objectContaining({ name: 'Task reminders' }));
+  });
+
+  it('skips the channel on iOS', async () => {
+    const api = setupApi();
+    await configureNotifications(api as unknown as SetupApi, 'ios');
+    expect(api.setNotificationHandler).toHaveBeenCalledTimes(1);
+    expect(api.setNotificationChannelAsync).not.toHaveBeenCalled();
   });
 });

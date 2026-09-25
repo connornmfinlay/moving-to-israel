@@ -5,7 +5,11 @@ import { NavBar } from '../src/components/NavBar';
 import { type Capture, QuickCapture, saveCapture } from '../src/components/QuickCapture';
 import { getDatabase } from '../src/db/client';
 import { createBucketItemRepository, createProfileRepository, createTaskRepository } from '../src/db/repos';
+import { configureNotifications } from '../src/notifications';
 import { needsOnboarding } from '../src/onboarding/questions';
+
+// Once per app start, so reminders also show while the app is open.
+configureNotifications().catch((error) => console.error('Failed to configure notifications', error));
 
 export default function RootLayout() {
   const router = useRouter();
