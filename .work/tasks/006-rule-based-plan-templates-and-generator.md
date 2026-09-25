@@ -1,5 +1,5 @@
 # Rule-based plan templates and generator
-Status: todo
+Status: done
 
 ## Goal
 Pure function turning profile answers into task templates.
