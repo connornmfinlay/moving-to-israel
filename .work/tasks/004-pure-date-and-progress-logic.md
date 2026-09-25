@@ -1,5 +1,5 @@
 # Pure date and progress logic
-Status: todo
+Status: done
 
 ## Goal
 Pure helpers for countdown and readiness.
@@ -14,3 +14,5 @@ Pure helpers for countdown and readiness.
 ## Out of scope
 - UI, DB
 - Document attachments or vault (never built)
+
+- NOTE: Reviewer: parseDay should reject rollover dates like 2026-02-31 (non-blocking)
