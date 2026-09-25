@@ -1,5 +1,5 @@
 # My new life bucket list
-Status: todo
+Status: done
 
 ## Goal
 Tab for excitement items with an 'excited about' view.
@@ -16,3 +16,7 @@ Tab for excitement items with an 'excited about' view.
 ## Out of scope
 - Photos, map, quick capture
 - Document attachments or vault (never built)
+
+- NOTE: No tab navigator exists; /life is not linked from Home yet. Toggle in app/life.tsx reads list() to find the item; a repo toggleDone like tasks has would be cleaner.
+
+- NOTE: Reviewer: add repo test for bucket category column + default (non-blocking)

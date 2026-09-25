@@ -43,6 +43,7 @@ export const milestones = sqliteTable('milestones', {
 export const bucketItems = sqliteTable('bucket_items', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   title: text('title').notNull(),
+  category: text('category').notNull().default('wishes'),
   notes: text('notes'),
   done: integer('done', { mode: 'boolean' }).notNull().default(false),
 });

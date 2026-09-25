@@ -1,0 +1,1 @@
+ALTER TABLE `bucket_items` ADD `category` text DEFAULT 'wishes' NOT NULL;
