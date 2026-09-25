@@ -8,6 +8,13 @@
       "when": 1790289535763,
       "tag": "0000_bouncy_hammerhead",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1790295551170,
+      "tag": "0001_handy_midnight",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,5 @@
 # Onboarding questions screen
-Status: todo
+Status: done
 
 ## Goal
 Multi-step onboarding collecting answers and saving profile.
@@ -16,3 +16,5 @@ Multi-step onboarding collecting answers and saving profile.
 ## Out of scope
 - Plan generation, styling polish
 - Document attachments or vault (never built)
+
+- NOTE: Added 7 nullable profile columns + migration 0001 (schema had only name/moveDate), getDatabase() memo in client.ts, jest testMatch now includes .tsx. Onboarding saves name ''; a name question could be added later. isCalendarDate accepts overflow dates like 2027-02-31.

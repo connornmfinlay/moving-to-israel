@@ -5,6 +5,13 @@ export const profile = sqliteTable('profile', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
   moveDate: text('move_date'),
+  movingFrom: text('moving_from'),
+  destinationCity: text('destination_city'),
+  occupation: text('occupation').$type<'work' | 'study' | 'neither'>(),
+  makingAliyah: integer('making_aliyah', { mode: 'boolean' }),
+  hasPets: integer('has_pets', { mode: 'boolean' }),
+  shipping: integer('shipping', { mode: 'boolean' }),
+  household: text('household').$type<'alone' | 'family'>(),
 });
 
 export const tasks = sqliteTable('tasks', {

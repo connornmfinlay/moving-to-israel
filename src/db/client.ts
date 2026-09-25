@@ -17,3 +17,14 @@ export async function openDatabase() {
     throw error;
   }
 }
+
+let shared: ReturnType<typeof openDatabase> | undefined;
+
+// One shared connection for the app's screens; retried on next call if opening fails.
+export function getDatabase() {
+  shared ??= openDatabase().catch((error) => {
+    shared = undefined;
+    throw error;
+  });
+  return shared;
+}
