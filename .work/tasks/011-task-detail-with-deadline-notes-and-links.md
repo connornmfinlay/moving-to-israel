@@ -11,7 +11,7 @@ Detail screen to view/edit a task.
 - Component test
 
 ## Files likely touched
-- app/task/[id].tsx, tests/task-detail.test.tsx
+- app/tasks/[id].tsx (route /tasks/<id>, already linked from the dashboard), tests/task-detail.test.tsx
 
 ## Out of scope
 - Subtasks, reminders, attachments

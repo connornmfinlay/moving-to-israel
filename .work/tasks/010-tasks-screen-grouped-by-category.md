@@ -11,7 +11,7 @@ Tab listing all tasks grouped by category with done toggle.
 - Component test
 
 ## Files likely touched
-- app/(tabs)/tasks.tsx, tests/tasks.test.tsx
+- app/tasks/index.tsx (no (tabs) group exists; route /tasks), tests/tasks.test.tsx
 
 ## Out of scope
 - Detail editing, subtasks
