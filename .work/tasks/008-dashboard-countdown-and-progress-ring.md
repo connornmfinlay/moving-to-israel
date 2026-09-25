@@ -1,5 +1,5 @@
 # Dashboard countdown and progress ring
-Status: todo
+Status: done
 
 ## Goal
 Home screen with big days-until countdown and percent-ready ring.
@@ -16,3 +16,5 @@ Home screen with big days-until countdown and percent-ready ring.
 ## Out of scope
 - Next up, this week lists
 - Document attachments or vault (never built)
+
+- NOTE: app/(tabs) does not exist; home is app/index.tsx. Added src/components/Dashboard.tsx as testable presentational seam. Added deps react-native-svg (expo install) and devDep @testing-library/react-native.
