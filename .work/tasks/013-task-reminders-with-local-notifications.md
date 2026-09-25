@@ -11,7 +11,7 @@ Schedule local notification for a task reminder.
 - Wrapper unit tested with mock
 
 ## Files likely touched
-- src/notifications/index.ts, app/task/[id].tsx, tests/notifications.test.ts
+- src/notifications/index.ts, app/tasks/[id].tsx, tests/notifications.test.ts
 
 ## Out of scope
 - Milestones
