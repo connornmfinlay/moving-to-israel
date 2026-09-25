@@ -1,4 +1,14 @@
-import type { NewSubtask, NewTask, Task } from '../db/repos';
+import {
+  createProfileRepository,
+  createSubtaskRepository,
+  createTaskRepository,
+  type Db,
+  type NewSubtask,
+  type NewTask,
+  type Profile,
+  type Task,
+} from '../db/repos';
+import { type Answers, saveAnswers } from '../onboarding/questions';
 import { milestoneNotifyAt, milestonesFor } from '../logic/milestones';
 import type { Reminders } from '../notifications';
 import { generatePlan } from './generate';
@@ -27,6 +37,18 @@ export function persistPlan(store: PlanStore, profile: PlanProfile): number {
     for (const title of item.subtasks) store.subtasks.create({ taskId: task.id, title });
   }
   return plan.length;
+}
+
+/**
+ * Saves the onboarding answers and persists the plan in one transaction, so a
+ * failure part way through leaves neither a profile nor a partial plan.
+ */
+export function saveOnboarding(db: Db, answers: Answers): { profile: Profile; inserted: number } {
+  return db.transaction((tx) => {
+    const profile = saveAnswers(createProfileRepository(tx), answers);
+    const inserted = persistPlan({ tasks: createTaskRepository(tx), subtasks: createSubtaskRepository(tx) }, profile);
+    return { profile, inserted };
+  });
 }
 
 /**

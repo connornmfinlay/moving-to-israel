@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
+import type { Db } from './db';
 import * as schema from '../schema';
 
 const { subtasks } = schema;
@@ -8,7 +8,7 @@ export type NewSubtask = Omit<typeof subtasks.$inferInsert, 'id'>;
 export type SubtaskUpdate = Partial<NewSubtask>;
 
 // Mutations return the affected row, or undefined when the id does not exist.
-export function createSubtaskRepository(db: ExpoSQLiteDatabase<typeof schema>) {
+export function createSubtaskRepository(db: Db) {
   return {
     create(values: NewSubtask): Subtask {
       return db.insert(subtasks).values(values).returning().get();

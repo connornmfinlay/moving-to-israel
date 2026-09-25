@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
+import type { Db } from './db';
 import * as schema from '../schema';
 
 const { profile } = schema;
@@ -8,7 +8,7 @@ export type NewProfile = Omit<typeof profile.$inferInsert, 'id'>;
 export type ProfileUpdate = Partial<NewProfile>;
 
 // Mutations return the affected row, or undefined when the id does not exist.
-export function createProfileRepository(db: ExpoSQLiteDatabase<typeof schema>) {
+export function createProfileRepository(db: Db) {
   return {
     create(values: NewProfile): Profile {
       return db.insert(profile).values(values).returning().get();

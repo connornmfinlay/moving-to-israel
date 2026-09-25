@@ -3,15 +3,18 @@ import { drizzle } from 'drizzle-orm/expo-sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import migrations from '../drizzle/migrations';
 import * as schema from '../src/db/schema';
-import { createSubtaskRepository, createTaskRepository } from '../src/db/repos';
+import { createProfileRepository, createSubtaskRepository, createTaskRepository, type Db } from '../src/db/repos';
 import { generatePlan } from '../src/plan/generate';
-import { persistPlan } from '../src/plan/persist';
+import type { Answers } from '../src/onboarding/questions';
+import { persistPlan, saveOnboarding } from '../src/plan/persist';
 import type { PlanProfile } from '../src/plan/templates';
 
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite');
 
 describe('persistPlan with real in-memory SQLite', () => {
   let sqlite: InstanceType<typeof DatabaseSync>;
+  let db: Db;
+  let failOn: RegExp | null;
   let store: { tasks: ReturnType<typeof createTaskRepository>; subtasks: ReturnType<typeof createSubtaskRepository> };
 
   beforeEach(() => {
@@ -21,8 +24,10 @@ describe('persistPlan with real in-memory SQLite', () => {
       const key = `m${String(entry.idx).padStart(4, '0')}`;
       sqlite.exec(migrations.migrations[key as keyof typeof migrations.migrations]);
     }
+    failOn = null;
     const client = {
       prepareSync(query: string) {
+        if (failOn?.test(query)) throw new Error('disk full');
         const statement = sqlite.prepare(query);
         statement.setReturnArrays(true);
         return {
@@ -30,10 +35,14 @@ describe('persistPlan with real in-memory SQLite', () => {
             const rows = statement.all(...params);
             return { getAllSync: () => rows };
           },
+          executeSync(params: import('node:sqlite').SQLInputValue[]) {
+            const { changes, lastInsertRowid } = statement.run(...params);
+            return { changes, lastInsertRowId: Number(lastInsertRowid) };
+          },
         };
       },
     } as unknown as SQLiteDatabase;
-    const db = drizzle(client, { schema });
+    db = drizzle(client, { schema });
     store = { tasks: createTaskRepository(db), subtasks: createSubtaskRepository(db) };
   });
   afterEach(() => sqlite.close());
@@ -69,5 +78,28 @@ describe('persistPlan with real in-memory SQLite', () => {
     expect(persistPlan(store, { ...profile, moveDate: '2027-03-01' })).toBe(0);
     expect(store.tasks.list()).toEqual(tasks);
     expect(store.subtasks.list()).toEqual(subtasks);
+  });
+
+  describe('saveOnboarding', () => {
+    const answers: Answers = {
+      moveDate: '2026-12-01', movingFrom: 'London', destinationCity: 'Haifa', occupation: 'work',
+      makingAliyah: true, hasPets: true, shipping: true, household: 'family',
+    };
+
+    it('saves the profile and the full plan', () => {
+      const { profile: saved, inserted } = saveOnboarding(db, answers);
+      expect(createProfileRepository(db).list()).toEqual([saved]);
+      expect(inserted).toBeGreaterThan(0);
+      expect(store.tasks.list().length).toBe(inserted);
+    });
+
+    it('rolls back the profile and tasks when a plan insert fails', () => {
+      failOn = /insert into "subtasks"/i;
+      expect(() => saveOnboarding(db, answers)).toThrow('disk full');
+      failOn = null;
+      expect(createProfileRepository(db).list()).toEqual([]);
+      expect(store.tasks.list()).toEqual([]);
+      expect(store.subtasks.list()).toEqual([]);
+    });
   });
 });

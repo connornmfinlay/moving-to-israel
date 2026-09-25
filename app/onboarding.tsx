@@ -2,10 +2,9 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Button, Text, TextInput, View } from 'react-native';
 import { getDatabase } from '../src/db/client';
-import { createProfileRepository, createSubtaskRepository, createTaskRepository } from '../src/db/repos';
-import { type Answers, QUESTIONS, saveAnswers, validateAnswer } from '../src/onboarding/questions';
+import { type Answers, QUESTIONS, validateAnswer } from '../src/onboarding/questions';
 import { reminders } from '../src/notifications';
-import { persistPlan, scheduleMilestones } from '../src/plan/persist';
+import { saveOnboarding, scheduleMilestones } from '../src/plan/persist';
 
 export default function Onboarding() {
   const router = useRouter();
@@ -28,8 +27,7 @@ export default function Onboarding() {
     setSaving(true);
     try {
       const db = await getDatabase();
-      const profile = saveAnswers(createProfileRepository(db), answers);
-      const inserted = persistPlan({ tasks: createTaskRepository(db), subtasks: createSubtaskRepository(db) }, profile);
+      const { profile, inserted } = saveOnboarding(db, answers);
       if (inserted > 0) {
         scheduleMilestones(reminders, profile.moveDate).catch((e) => console.error('Failed to schedule milestones', e));
       }

@@ -1,5 +1,5 @@
 # Make onboarding save and plan persist atomic
-Status: todo
+Status: done
 
 ## Goal
 saveAnswers + persistPlan in app/onboarding.tsx are not atomic; a mid-save failure leaves a profile and partial plan that never gets completed.

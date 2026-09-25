@@ -1,5 +1,5 @@
 import { eq, sql } from 'drizzle-orm';
-import type { ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
+import type { Db } from './db';
 import * as schema from '../schema';
 
 const { tasks } = schema;
@@ -8,7 +8,7 @@ export type NewTask = Omit<typeof tasks.$inferInsert, 'id'>;
 export type TaskUpdate = Partial<NewTask>;
 
 // Mutations return the affected row, or undefined when the id does not exist.
-export function createTaskRepository(db: ExpoSQLiteDatabase<typeof schema>) {
+export function createTaskRepository(db: Db) {
   return {
     create(values: NewTask): Task {
       return db.insert(tasks).values(values).returning().get();
