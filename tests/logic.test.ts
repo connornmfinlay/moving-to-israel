@@ -1,5 +1,11 @@
 /** @jest-environment node */
-import { daysUntil, formatLocalDateTime, isOverdue, parseLocalDateTime } from '../src/logic/dates';
+import {
+  daysUntil,
+  formatLocalDateTime,
+  isCalendarDate,
+  isOverdue,
+  parseLocalDateTime,
+} from '../src/logic/dates';
 import { nextUp, percentReady, tasksThisWeek, type ProgressTask } from '../src/logic/progress';
 
 // Local noon, 2026-09-25 (a Friday).
@@ -28,6 +34,14 @@ describe('daysUntil', () => {
     expect(daysUntil(null, now)).toBeNull();
     expect(daysUntil('', now)).toBeNull();
     expect(daysUntil('25/09/2026', now)).toBeNull();
+  });
+
+  it('rejects impossible calendar dates instead of rolling over', () => {
+    expect(daysUntil('2027-02-31', now)).toBeNull();
+    expect(daysUntil('2027-13-45', now)).toBeNull();
+    expect(isCalendarDate('2027-02-31')).toBe(false);
+    expect(isCalendarDate('2028-02-29')).toBe(true);
+    expect(isOverdue('2026-02-30', now)).toBe(false);
   });
 });
 

@@ -10,7 +10,11 @@ function dayNumber(year: number, monthIndex: number, day: number): number {
 function parseDay(date: string): number | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!match) return null;
-  return dayNumber(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  const [year, month, day] = match.slice(1).map(Number);
+  const utc = new Date(Date.UTC(year, month - 1, day));
+  const valid =
+    utc.getUTCFullYear() === year && utc.getUTCMonth() === month - 1 && utc.getUTCDate() === day;
+  return valid ? dayNumber(year, month - 1, day) : null;
 }
 
 function today(now: Date): number {

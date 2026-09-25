@@ -1,5 +1,5 @@
 # Reject impossible calendar dates in parseDay
-Status: todo
+Status: done
 
 ## Goal
 `parseDay` in src/logic/dates.ts accepts rollover dates (2027-02-31, 2027-13-45); reject them.
