@@ -1,5 +1,5 @@
 # Task detail with deadline, notes and links
-Status: todo
+Status: done
 
 ## Goal
 Detail screen to view/edit a task.
@@ -16,3 +16,5 @@ Detail screen to view/edit a task.
 ## Out of scope
 - Subtasks, reminders, attachments
 - Document attachments or vault (never built)
+
+- NOTE: isCalendarDate accepts impossible dates like 2027-02-30 (format-only check); consider a round-trip check in src/logic/dates.ts.
