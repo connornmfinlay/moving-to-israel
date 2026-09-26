@@ -1,5 +1,5 @@
 # Pure budget totals logic
-Status: todo
+Status: done
 
 ## Goal
 Pure functions for the budget screen, with the emphasis on estimated cost remaining, not only spend.
