@@ -1,11 +1,12 @@
 import { Pressable, Text, View } from 'react-native';
 
-export type NavRoute = '/' | '/tasks' | '/life' | '/forgetting';
+export type NavRoute = '/' | '/tasks' | '/life' | '/budget' | '/forgetting';
 
 export const NAV_ITEMS: { label: string; route: NavRoute }[] = [
   { label: 'Home', route: '/' },
   { label: 'Tasks', route: '/tasks' },
   { label: 'Bucket list', route: '/life' },
+  { label: 'Budget', route: '/budget' },
   { label: 'Assistant', route: '/forgetting' },
 ];
 

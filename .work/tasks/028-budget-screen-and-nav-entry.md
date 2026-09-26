@@ -1,5 +1,5 @@
 # Budget screen and nav entry
-Status: todo
+Status: done
 
 ## Goal
 A /budget screen showing target, spent, estimated remaining and per-category breakdown, with add/edit of items.
