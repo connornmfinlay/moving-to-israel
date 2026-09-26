@@ -12,6 +12,7 @@ export const profile = sqliteTable('profile', {
   hasPets: integer('has_pets', { mode: 'boolean' }),
   shipping: integer('shipping', { mode: 'boolean' }),
   household: text('household').$type<'alone' | 'family'>(),
+  budgetTarget: integer('budget_target'),
 });
 
 export const tasks = sqliteTable('tasks', {
@@ -46,4 +47,17 @@ export const bucketItems = sqliteTable('bucket_items', {
   category: text('category').notNull().default('wishes'),
   notes: text('notes'),
   done: integer('done', { mode: 'boolean' }).notNull().default(false),
+});
+
+// Budget amounts are whole currency units.
+type BudgetCategory =
+  | 'flights' | 'deposits' | 'rent' | 'shipping' | 'temporary-accommodation' | 'furniture'
+  | 'living-costs' | 'other';
+
+export const budgetItems = sqliteTable('budget_items', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  title: text('title').notNull(),
+  category: text('category').$type<BudgetCategory>().notNull(),
+  estimate: integer('estimate').notNull().default(0),
+  spent: integer('spent').notNull().default(0),
 });

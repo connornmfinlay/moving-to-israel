@@ -16,6 +16,7 @@ const me: ProfileRow = {
   hasPets: false,
   shipping: true,
   household: 'alone',
+  budgetTarget: null,
 };
 
 const task = (id: number, done: boolean, deadline: string | null = null): TaskRow => ({

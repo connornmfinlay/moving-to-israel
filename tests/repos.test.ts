@@ -5,7 +5,7 @@ import migrations from '../drizzle/migrations';
 import * as schema from '../src/db/schema';
 import {
   createProfileRepository, createTaskRepository, createSubtaskRepository,
-  createMilestoneRepository, createBucketItemRepository,
+  createMilestoneRepository, createBucketItemRepository, createBudgetItemRepository,
 } from '../src/db/repos';
 
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite');
@@ -32,7 +32,7 @@ describe('repositories with real in-memory SQLite', () => {
     return {
       profile: createProfileRepository(db), tasks: createTaskRepository(db),
       subtasks: createSubtaskRepository(db), milestones: createMilestoneRepository(db),
-      bucket: createBucketItemRepository(db),
+      bucket: createBucketItemRepository(db), budget: createBudgetItemRepository(db),
     };
   }
 
@@ -126,5 +126,28 @@ describe('repositories with real in-memory SQLite', () => {
     expect(repos.bucket.list()).toEqual([second]);
     expect(repos.bucket.update(first.id, { done: false })).toBeUndefined();
     expect(repos.bucket.delete(first.id)).toBeUndefined();
+  });
+
+  it('round-trips the profile budget target', () => {
+    const created = repos.profile.create({ name: 'A' });
+    expect(created.budgetTarget).toBeNull();
+    expect(repos.profile.update(created.id, { budgetTarget: 25000 })?.budgetTarget).toBe(25000);
+    expect(repos.profile.list()[0].budgetTarget).toBe(25000);
+    expect(repos.profile.update(created.id, { budgetTarget: null })?.budgetTarget).toBeNull();
+  });
+
+  it('creates, lists, updates, and deletes budget items', () => {
+    const first = repos.budget.create({ title: 'Flights', category: 'flights', estimate: 1200 });
+    const second = repos.budget.create({ title: 'Deposit', category: 'deposits' });
+    expect(first).toMatchObject({ estimate: 1200, spent: 0 });
+    expect(second).toMatchObject({ estimate: 0, spent: 0 });
+    expect(repos.budget.list()).toEqual([first, second]);
+    expect(repos.budget.update(first.id, { spent: 1100, category: 'other' }))
+      .toEqual({ ...first, spent: 1100, category: 'other' });
+    expect(repos.budget.update(first.id, {})).toEqual(repos.budget.list()[0]);
+    expect(repos.budget.delete(first.id)?.id).toBe(first.id);
+    expect(repos.budget.list()).toEqual([second]);
+    expect(repos.budget.update(first.id, { spent: 1 })).toBeUndefined();
+    expect(repos.budget.delete(first.id)).toBeUndefined();
   });
 });
