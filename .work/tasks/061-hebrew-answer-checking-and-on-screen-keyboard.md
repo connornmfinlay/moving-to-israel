@@ -1,5 +1,5 @@
 # Hebrew answer checking and on-screen Hebrew keyboard
-Status: todo
+Status: done
 
 ## Goal
 Foundations for typing practice: tolerant answer checking and an on-screen keyboard with the standard Israeli (SI-1452) layout so the user learns where letters are.
