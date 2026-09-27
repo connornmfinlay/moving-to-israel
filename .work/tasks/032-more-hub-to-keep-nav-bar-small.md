@@ -1,5 +1,5 @@
 # "More" hub to keep the nav bar small
-Status: todo
+Status: done
 
 ## Goal
 Several new screens are coming (map, journal, timeline, Hebrew, first 100 days). Keep the bottom bar at 5 entries and move secondary screens into a "More" hub.
