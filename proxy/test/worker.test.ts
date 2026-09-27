@@ -42,13 +42,15 @@ describe('proxy worker', () => {
     ]);
     const res = await handle(req(good), env, f, nextNow());
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ answer: 'A couple of things.', suggestions: [suggestion] });
+    expect(await res.json()).toEqual({
+      answer: 'A couple of things.', suggestions: [suggestion], shown: [], reschedules: [], fun: [],
+    });
 
     const [url, init] = f.mock.calls[0] as [string, { headers: Record<string, string>; body: string }];
     expect(url).toBe('https://api.anthropic.com/v1/messages');
     expect(init.headers['x-api-key']).toBe('test-key');
     const sent = JSON.parse(init.body);
-    expect(sent.model).toBe('claude-opus-5');
+    expect(sent.model).toBe('claude-opus-5-5');
     expect(sent.tools[0].name).toBe('suggest_tasks');
     expect(sent.messages[0].content).toContain('Book flight');
   });
@@ -99,6 +101,68 @@ describe('proxy worker', () => {
       new Response(JSON.stringify({ stop_reason: 'end_turn' }), { status: 200 }));
     const res = await handle(req(good), env, f, nextNow());
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ answer: '', suggestions: [] });
+    expect(await res.json()).toEqual({ answer: '', suggestions: [], shown: [], reschedules: [], fun: [] });
+  });
+
+  const withRefs = {
+    snapshot: { tasks: [{ ref: 't1', title: 'Open bank account' }, { ref: 't2', title: 'Pay deposit' }] },
+    question: 'Show me everything involving money',
+  };
+
+  it('sends all tools, refs guidance and today in the system prompt', async () => {
+    const f = claudeReply([{ type: 'text', text: 'ok' }], 'end_turn');
+    await handle(req(withRefs), env, f, Date.UTC(2026, 8, 27, 12));
+    const sent = JSON.parse((f.mock.calls[0][1] as { body: string }).body);
+    expect(sent.tools.map((x: { name: string }) => x.name))
+      .toEqual(['suggest_tasks', 'show_tasks', 'reschedule_tasks', 'suggest_fun']);
+    expect(sent.tools.every((x: { strict: boolean }) => x.strict)).toBe(true);
+    expect(sent.tool_choice).toEqual({ type: 'auto' });
+    expect(sent.system).toContain('2026-09-27');
+    expect(sent.system).toContain('ref');
+  });
+
+  it('returns shown refs, dropping refs not in the snapshot', async () => {
+    const f = claudeReply([
+      { type: 'text', text: 'These two.' },
+      { type: 'tool_use', id: 'tu_1', name: 'show_tasks', input: { refs: ['t1', 't2', 't9', 42] } },
+    ]);
+    const body = await (await handle(req(withRefs), env, f, nextNow())).json();
+    expect(body).toEqual({ answer: 'These two.', suggestions: [], shown: ['t1', 't2'], reschedules: [], fun: [] });
+  });
+
+  it('returns reschedules, dropping unknown refs and bad dates', async () => {
+    const f = claudeReply([
+      { type: 'tool_use', id: 'tu_1', name: 'reschedule_tasks', input: { changes: [
+        { ref: 't1', deadline: '2026-10-05' },
+        { ref: 't2', deadline: 'next week' },
+        { ref: 't7', deadline: '2026-10-05' },
+        null,
+      ] } },
+    ]);
+    const body = await (await handle(req(withRefs), env, f, nextNow())).json();
+    expect(body.reschedules).toEqual([{ ref: 't1', deadline: '2026-10-05' }]);
+    expect(body.shown).toEqual([]);
+  });
+
+  it('returns fun ideas', async () => {
+    const idea = { title: 'Sunset at Gordon Beach', category: 'beaches' };
+    const f = claudeReply([
+      { type: 'text', text: 'Three ideas.' },
+      { type: 'tool_use', id: 'tu_1', name: 'suggest_fun', input: { ideas: [idea] } },
+    ]);
+    const body = await (await handle(req(withRefs), env, f, nextNow())).json();
+    expect(body).toEqual({ answer: 'Three ideas.', suggestions: [], shown: [], reschedules: [], fun: [idea] });
+  });
+
+  it('drops fun ideas with bad titles or unknown categories', async () => {
+    const idea = { title: 'Hike Ein Gedi', category: 'hikes' };
+    const f = claudeReply([
+      { type: 'tool_use', id: 'tu_1', name: 'suggest_fun', input: { ideas: [
+        idea, { title: 42, category: 'hikes' }, { title: ' ', category: 'places' },
+        { title: 'Skydiving', category: 'extreme' }, null,
+      ] } },
+    ]);
+    const body = await (await handle(req(withRefs), env, f, nextNow())).json();
+    expect(body.fun).toEqual([idea]);
   });
 });
