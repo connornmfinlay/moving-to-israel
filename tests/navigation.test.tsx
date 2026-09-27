@@ -42,10 +42,10 @@ describe('navigation bar', () => {
 });
 
 describe('More hub', () => {
-  it('lists Budget, Settings and Map with descriptions and navigates to them', async () => {
+  it('lists the hub screens with descriptions and navigates to them', async () => {
     const onNavigate = jest.fn();
     await render(<MoreHub onNavigate={onNavigate} />);
-    expect(MORE_ITEMS.map((item) => item.route)).toEqual(['/budget', '/settings', '/map']);
+    expect(MORE_ITEMS.map((item) => item.route)).toEqual(['/budget', '/settings', '/map', '/timeline']);
     for (const { label, route, description } of MORE_ITEMS) {
       expect(screen.getByText(description)).toBeTruthy();
       await fireEvent.press(screen.getByRole('link', { name: label }));
