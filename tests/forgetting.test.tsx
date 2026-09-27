@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { type AiClient, AiError, createAiClient } from '../src/ai/client';
 import { buildSnapshot, type Snapshot } from '../src/ai/snapshot';
 import { ForgettingView } from '../src/components/Forgetting';
+import { shiftReminder } from '../src/logic/dates';
 
 const snapshot: Snapshot = {
   today: '2026-09-27',
@@ -200,5 +201,86 @@ describe('what am I forgetting screen', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/Too many requests/));
     await fireEvent.press(screen.getByRole('button', { name: '6 weeks out' }));
     await waitFor(() => expect(screen.getByText('No new suggestions')).toBeTruthy());
+  });
+
+  const taskRow = (id: number, title: string, deadline: string | null) => ({
+    id, title, category: 'banking', deadline, notes: null, links: [], reminderAt: null,
+    reminderNotificationId: null, done: false,
+  });
+  const actions = {
+    answer: 'Here is a plan.',
+    suggestions: [],
+    shown: [41],
+    reschedules: [
+      { taskId: 41, title: 'Open bank account', from: '2026-10-01', to: '2026-10-12' },
+      { taskId: 42, title: 'Sell car', from: null, to: '2026-10-20' },
+    ],
+    fun: [{ title: 'Hike Masada', category: 'hikes' }, { title: 'Carmel market', category: 'markets' }],
+  };
+  const renderActions = async (extra: object = {}) => {
+    const snap = buildSnapshot(null, [taskRow(41, 'Open bank account', '2026-10-01'), taskRow(42, 'Sell car', null)]);
+    const ask = jest.fn(async () => actions);
+    const props = {
+      onApplyReschedules: jest.fn(async () => {}),
+      onSaveFun: jest.fn(async () => {}),
+      onOpenTask: jest.fn(),
+      onSave: jest.fn(async () => {}),
+      ...extra,
+    };
+    await render(<ForgettingView client={{ ask } as unknown as AiClient} loadSnapshot={async () => snap} {...props} />);
+    return { ask, ...props };
+  };
+
+  it('asks a free-form question', async () => {
+    const { ask } = await renderActions();
+    expect(screen.getByRole('button', { name: 'Ask' }).props.accessibilityState.disabled).toBe(true);
+    await fireEvent.changeText(screen.getByLabelText('Question'), 'When do I fly?');
+    await fireEvent.press(screen.getByRole('button', { name: 'Ask' }));
+    await waitFor(() => expect(screen.getByText('Here is a plan.')).toBeTruthy());
+    expect(ask).toHaveBeenCalledWith(expect.anything(), 'When do I fly?');
+  });
+
+  it('opens shown tasks and applies only accepted reschedules', async () => {
+    const { onApplyReschedules, onOpenTask } = await renderActions();
+    await fireEvent.press(screen.getByRole('button', { name: 'Money' }));
+    await waitFor(() => expect(screen.getByText('2026-10-01 -> 2026-10-12')).toBeTruthy());
+    expect(screen.getByText('No deadline -> 2026-10-20')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Open Open bank account' }));
+    expect(onOpenTask).toHaveBeenCalledWith(41);
+
+    expect(screen.getByRole('button', { name: 'Apply (0)' }).props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Accept Open bank account' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Reject Sell car' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Apply (1)' }));
+    await waitFor(() => expect(screen.getByText('Rescheduled 1 task')).toBeTruthy());
+    expect(onApplyReschedules).toHaveBeenCalledWith([actions.reschedules[0]]);
+  });
+
+  it('adds accepted fun ideas to the bucket list', async () => {
+    const { onSaveFun, onApplyReschedules } = await renderActions();
+    await fireEvent.press(screen.getByRole('button', { name: 'Three fun things' }));
+    await waitFor(() => expect(screen.getByText('Hike Masada')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: 'Accept Carmel market' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Add to bucket list (1)' }));
+    await waitFor(() => expect(screen.getByText('Added 1 idea')).toBeTruthy());
+    expect(onSaveFun).toHaveBeenCalledWith([actions.fun[1]]);
+    expect(onApplyReschedules).not.toHaveBeenCalled();
+  });
+
+  it('prefills and asks the q param immediately', async () => {
+    const { ask } = await renderActions({ initialQuestion: "What's left before I fly?" });
+    await waitFor(() => expect(screen.getByText('Here is a plan.')).toBeTruthy());
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(ask).toHaveBeenCalledWith(expect.anything(), "What's left before I fly?");
+    expect(screen.getByLabelText('Question').props.value).toBe("What's left before I fly?");
+  });
+});
+
+describe('shiftReminder', () => {
+  it('moves the reminder by the deadline shift and keeps it when there was no deadline', () => {
+    const at = new Date(2026, 9, 1, 9, 30).toISOString();
+    expect(shiftReminder(at, '2026-10-01', '2026-10-12')).toBe(new Date(2026, 9, 12, 9, 30).toISOString());
+    expect(shiftReminder(at, null, '2026-10-12')).toBe(at);
   });
 });

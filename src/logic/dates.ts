@@ -62,3 +62,16 @@ export function formatLocalDateTime(iso: string | null | undefined): string {
   if (!date || Number.isNaN(date.getTime())) return '';
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
+
+/**
+ * Moves a reminder timestamp by the same number of calendar days a deadline moved,
+ * keeping its local time of day. Unchanged when either deadline is missing or invalid.
+ */
+export function shiftReminder(reminderAt: string, from: string | null, to: string): string {
+  const a = from ? parseDay(from) : null;
+  const b = parseDay(to);
+  const at = new Date(reminderAt);
+  if (a === null || b === null || Number.isNaN(at.getTime())) return reminderAt;
+  at.setDate(at.getDate() + (b - a));
+  return at.toISOString();
+}

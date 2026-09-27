@@ -1,5 +1,5 @@
 # Assistant screen: free-form ask with previewed actions
-Status: todo
+Status: done
 
 ## Goal
 Turn the Assistant tab into the moving assistant.
@@ -16,3 +16,5 @@ Turn the Assistant tab into the moving assistant.
 
 ## Out of scope
 - Chat history persistence, streaming
+
+- NOTE: First forgetting screen test hit the 5s timeout on cold jest cache runs (passes warm); relates to task 049 flake.
