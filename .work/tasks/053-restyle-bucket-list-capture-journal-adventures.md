@@ -1,5 +1,5 @@
 # Restyle Bucket list, Quick capture, Journal and Adventures
-Status: todo
+Status: done
 
 ## Goal
 Apply the design system from task 050 to the "excitement" screens so they feel warm and inviting.
