@@ -1,4 +1,5 @@
 /** @jest-environment node */
+import { newPlanTasks } from '../src/plan/diff';
 import { addDays, generatePlan, matches } from '../src/plan/generate';
 import { CATEGORIES, TEMPLATES, type PlanProfile } from '../src/plan/templates';
 
@@ -99,5 +100,27 @@ describe('generatePlan', () => {
     const offsets = plan.map((t) => t.offsetDays);
     expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
     expect(plan.map((t) => t.templateId)).toContain('israeli-bank');
+  });
+});
+
+describe('newPlanTasks', () => {
+  const profile: PlanProfile = { moveDate: '2026-12-01', destinationCity: 'Haifa', hasPets: true };
+
+  it('returns every generated task when none exist', () => {
+    expect(newPlanTasks(profile, [])).toEqual(generatePlan(profile));
+  });
+
+  it('skips tasks whose title already exists, ignoring case and whitespace', () => {
+    const plan = generatePlan(profile);
+    const existing = [{ title: `  ${plan[0].title.toUpperCase()} ` }, { title: 'Something the user added' }];
+    const result = newPlanTasks(profile, existing);
+    expect(result).toEqual(plan.slice(1));
+  });
+
+  it('compares titles after city substitution', () => {
+    const result = (p: PlanProfile, existing: { title: string }[]) => newPlanTasks(p, existing).map((t) => t.title);
+    expect(result(profile, [{ title: 'research neighbourhoods in haifa' }])).not.toContain('Research neighbourhoods in Haifa');
+    expect(result({ ...profile, destinationCity: 'Tel Aviv' }, [{ title: 'Research neighbourhoods in Haifa' }]))
+      .toContain('Research neighbourhoods in Tel Aviv');
   });
 });

@@ -6,7 +6,7 @@ import * as schema from '../src/db/schema';
 import { createProfileRepository, createSubtaskRepository, createTaskRepository, type Db } from '../src/db/repos';
 import { generatePlan } from '../src/plan/generate';
 import type { Answers } from '../src/onboarding/questions';
-import { persistPlan, saveOnboarding } from '../src/plan/persist';
+import { addPlanTasks, persistPlan, saveOnboarding } from '../src/plan/persist';
 import type { PlanProfile } from '../src/plan/templates';
 
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite');
@@ -78,6 +78,27 @@ describe('persistPlan with real in-memory SQLite', () => {
     expect(persistPlan(store, { ...profile, moveDate: '2027-03-01' })).toBe(0);
     expect(store.tasks.list()).toEqual(tasks);
     expect(store.subtasks.list()).toEqual(subtasks);
+  });
+
+  describe('addPlanTasks', () => {
+    it('adds the given tasks with subtasks and leaves existing tasks unchanged', () => {
+      const existing = store.tasks.create({ title: 'My own task', category: 'admin', deadline: null, links: [] });
+      const items = generatePlan(profile).filter((t) => t.subtasks.length > 0).slice(0, 2);
+      expect(addPlanTasks(db, items)).toBe(2);
+      const saved = store.tasks.list();
+      expect(saved.find((t) => t.id === existing.id)).toEqual(existing);
+      expect(saved.map((t) => t.title).sort()).toEqual(['My own task', ...items.map((t) => t.title)].sort());
+      const added = saved.filter((t) => t.id !== existing.id);
+      expect(added.map((t) => t.deadline).sort()).toEqual(items.map((t) => t.deadline).sort());
+      expect(store.subtasks.list().length).toBe(items.reduce((n, t) => n + t.subtasks.length, 0));
+    });
+
+    it('rolls back all added tasks when an insert fails', () => {
+      failOn = /insert into "subtasks"/i;
+      expect(() => addPlanTasks(db, generatePlan(profile).filter((t) => t.subtasks.length > 0))).toThrow('disk full');
+      failOn = null;
+      expect(store.tasks.list()).toEqual([]);
+    });
   });
 
   describe('saveOnboarding', () => {

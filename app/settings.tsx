@@ -3,9 +3,11 @@ import { useCallback, useState } from 'react';
 import { Text } from 'react-native';
 import { Settings, type SettingsForm } from '../src/components/Settings';
 import { getDatabase } from '../src/db/client';
-import { createProfileRepository, type Profile } from '../src/db/repos';
+import { createProfileRepository, createTaskRepository, type Profile } from '../src/db/repos';
 import { reminders } from '../src/notifications';
-import { saveSettings } from '../src/plan/persist';
+import { newPlanTasks } from '../src/plan/diff';
+import type { GeneratedTask } from '../src/plan/generate';
+import { addPlanTasks, saveSettings } from '../src/plan/persist';
 
 function toForm(profile: Profile): SettingsForm {
   return {
@@ -54,10 +56,15 @@ export default function SettingsScreen() {
         household: values.household ?? null,
       });
       setProfile(updated);
+      return newPlanTasks(updated, createTaskRepository(db).list());
     },
     [profile],
   );
 
+  const addTasks = useCallback(async (tasks: GeneratedTask[]) => {
+    addPlanTasks(await getDatabase(), tasks);
+  }, []);
+
   if (!profile) return <Text style={{ padding: 24 }}>Loading...</Text>;
-  return <Settings key={profile.id} initial={toForm(profile)} onSave={save} />;
+  return <Settings key={profile.id} initial={toForm(profile)} onSave={save} onAddTasks={addTasks} />;
 }

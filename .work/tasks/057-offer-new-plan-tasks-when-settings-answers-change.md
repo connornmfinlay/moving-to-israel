@@ -1,5 +1,5 @@
 # Offer new plan tasks when settings answers change
-Status: todo
+Status: done
 
 ## Goal
 Users who already onboarded won't get tasks for new or changed answers because the plan is only generated once. After saving settings, offer the newly relevant tasks.
