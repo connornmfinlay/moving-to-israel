@@ -1,7 +1,8 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { type AiAnswer, type AiClient, AiError, type AiErrorKind, type FunIdea, type Reschedule, type Suggestion } from '../ai/client';
 import { type Snapshot, snapshotRefs } from '../ai/snapshot';
+import { Button, Card, Chip, EmptyState, Icon, type IconName, ListRow, Screen, SectionHeader, TextField, colors, spacing, typography } from '../ui';
 
 export const PRESETS = [
   { label: '6 weeks out', question: 'I am about 6 weeks from my move. What am I forgetting?' },
@@ -40,8 +41,20 @@ type Props = {
   initialQuestion?: string;
 };
 
-const card = { gap: 4, padding: 8, borderWidth: 1, borderColor: '#ddd', borderRadius: 8 } as const;
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
+
+function ItemText({ icon, title, detail, notes }: { icon: IconName; title: string; detail: string; notes?: string | null }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+      <Icon name={icon} size={20} color={colors.primary} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={typography.headline}>{title}</Text>
+        <Text style={typography.caption}>{detail}</Text>
+        {notes ? <Text style={typography.callout}>{notes}</Text> : null}
+      </View>
+    </View>
+  );
+}
 
 type ReviewProps<T> = {
   heading: string;
@@ -91,44 +104,60 @@ function Review<T>({ heading, items, label, render, testID, applyLabel, doneText
   };
 
   if (items.length === 0) return null;
-  if (done !== null) return <Text>{doneText(done)}</Text>;
+  if (done !== null) {
+    return (
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: colors.successSoft }}>
+        <Icon name="checkmark-circle" size={20} color={colors.success} />
+        <Text style={{ ...typography.body, color: colors.success }}>{doneText(done)}</Text>
+      </Card>
+    );
+  }
   return (
-    <View style={{ gap: 8 }}>
-      <Text style={{ fontWeight: '700' }}>{heading}</Text>
-      {saving ? <ActivityIndicator accessibilityLabel="Saving" /> : null}
-      {error ? <Text accessibilityRole="alert">{error}</Text> : null}
-      {items.map((item, i) => (
-        <View key={`${i}-${label(item)}`} testID={`${testID}-${i}`} style={card}>
-          {render(item)}
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Accept ${label(item)}`}
-              accessibilityState={{ selected: decisions[i] === 'accepted' }}
-              onPress={() => decide(i, 'accepted')}
-            >
-              <Text>{decisions[i] === 'accepted' ? 'Accepted' : 'Accept'}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Reject ${label(item)}`}
-              accessibilityState={{ selected: decisions[i] === 'rejected' }}
-              onPress={() => decide(i, 'rejected')}
-            >
-              <Text>{decisions[i] === 'rejected' ? 'Rejected' : 'Reject'}</Text>
-            </Pressable>
-          </View>
-        </View>
-      ))}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled: accepted.length === 0 || saving }}
+    <View style={{ gap: spacing.xs }}>
+      <SectionHeader title={heading} />
+      {saving ? <ActivityIndicator accessibilityLabel="Saving" color={colors.primary} /> : null}
+      {error ? (
+        <Text accessibilityRole="alert" style={{ ...typography.callout, color: colors.danger }}>
+          {error}
+        </Text>
+      ) : null}
+      {items.map((item, i) => {
+        const decision = decisions[i];
+        return (
+          <Card
+            key={`${i}-${label(item)}`}
+            style={[
+              { gap: spacing.xxs },
+              decision === 'accepted' && { borderWidth: 1, borderColor: colors.primary },
+              decision === 'rejected' && { opacity: 0.6 },
+            ]}
+          >
+            <View testID={`${testID}-${i}`} style={{ gap: spacing.xs }}>
+              {render(item)}
+              <View style={{ flexDirection: 'row', gap: spacing.xs, marginTop: spacing.xxs }}>
+                <Chip
+                  label={decision === 'accepted' ? 'Accepted' : 'Accept'}
+                  accessibilityLabel={`Accept ${label(item)}`}
+                  selected={decision === 'accepted'}
+                  onPress={() => decide(i, 'accepted')}
+                />
+                <Chip
+                  label={decision === 'rejected' ? 'Rejected' : 'Reject'}
+                  accessibilityLabel={`Reject ${label(item)}`}
+                  selected={decision === 'rejected'}
+                  onPress={() => decide(i, 'rejected')}
+                />
+              </View>
+            </View>
+          </Card>
+        );
+      })}
+      <Button
+        title={applyLabel(accepted.length)}
+        icon="checkmark-done"
         disabled={accepted.length === 0 || saving}
         onPress={() => void apply()}
-        style={{ padding: 12, borderRadius: 8, backgroundColor: '#2563eb' }}
-      >
-        <Text style={{ color: 'white' }}>{applyLabel(accepted.length)}</Text>
-      </Pressable>
+      />
     </View>
   );
 }
@@ -201,64 +230,78 @@ export function ForgettingView({
   const empty = suggestions.length + reschedules.length + fun.length + shown.length === 0;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-      <Text>Ask the assistant about your move. Only your task list and move timeline are sent.</Text>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <TextInput
-          accessibilityLabel="Question"
-          placeholder="Ask anything about your move"
-          value={question}
-          onChangeText={setQuestion}
-          onSubmitEditing={() => trimmed && !busy && ask(trimmed)}
-          style={{ flex: 1, borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 8 }}
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Ask"
-          accessibilityState={{ disabled: busy || !trimmed }}
-          disabled={busy || !trimmed}
-          onPress={() => ask(trimmed)}
-          style={{ padding: 10, borderRadius: 8, backgroundColor: '#2563eb' }}
-        >
-          <Text style={{ color: 'white' }}>Ask</Text>
-        </Pressable>
+    <Screen>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+        <Icon name="lock-closed-outline" size={14} color={colors.textSecondary} />
+        <Text style={{ ...typography.caption, flex: 1 }}>
+          Ask the assistant about your move. Only your task list and move timeline are sent.
+        </Text>
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs }}>
+        <View style={{ flex: 1 }}>
+          <TextField
+            accessibilityLabel="Question"
+            placeholder="Ask anything about your move"
+            value={question}
+            onChangeText={setQuestion}
+            returnKeyType="send"
+            onSubmitEditing={() => trimmed && !busy && ask(trimmed)}
+          />
+        </View>
+        <Button title="Ask" icon="send" disabled={busy || !trimmed} onPress={() => ask(trimmed)} />
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: spacing.xs }}
+        keyboardShouldPersistTaps="handled"
+      >
         {PRESETS.map((p) => (
-          <Pressable
-            key={p.label}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: busy }}
-            disabled={busy}
-            onPress={() => preset(p.question)}
-            style={{ padding: 10, borderRadius: 8, backgroundColor: '#e0e7ff' }}
-          >
-            <Text>{p.label}</Text>
-          </Pressable>
+          <Chip key={p.label} label={p.label} disabled={busy} onPress={() => preset(p.question)} />
         ))}
-      </View>
+      </ScrollView>
 
-      {busy ? <ActivityIndicator accessibilityLabel="Thinking" /> : null}
-      {state.status === 'error' ? <Text accessibilityRole="alert">{state.message}</Text> : null}
+      {busy ? (
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <ActivityIndicator accessibilityLabel="Thinking" color={colors.primary} />
+          <Text style={typography.callout}>Thinking…</Text>
+        </Card>
+      ) : null}
+      {state.status === 'error' ? (
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: colors.dangerSoft }}>
+          <Icon name="alert-circle" size={20} color={colors.danger} />
+          <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.danger, flex: 1 }}>
+            {state.message}
+          </Text>
+        </Card>
+      ) : null}
 
       {state.status === 'ready' ? (
-        <View key={state.askId} style={{ gap: 12 }}>
-          {state.answer.answer ? <Text>{state.answer.answer}</Text> : null}
-          {empty ? <Text>No new suggestions</Text> : null}
+        <View key={state.askId} style={{ gap: spacing.md }}>
+          {state.answer.answer ? (
+            <Card style={{ gap: spacing.xs }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+                <Icon name="sparkles" size={16} color={colors.primary} />
+                <Text style={{ ...typography.overline, color: colors.primary }}>Assistant</Text>
+              </View>
+              <Text style={typography.body}>{state.answer.answer}</Text>
+            </Card>
+          ) : null}
+          {empty ? <EmptyState icon="checkmark-done-circle-outline" title="No new suggestions" /> : null}
           {shown.length > 0 ? (
-            <View style={{ gap: 8 }}>
-              <Text style={{ fontWeight: '700' }}>Tasks</Text>
-              {shown.map((t) => (
-                <Pressable
-                  key={t.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Open ${t.title}`}
-                  onPress={() => onOpenTask?.(t.id)}
-                  style={card}
-                >
-                  <Text>{t.title}</Text>
-                </Pressable>
-              ))}
+            <View style={{ gap: spacing.xs }}>
+              <SectionHeader title="Tasks" />
+              <Card style={{ paddingVertical: spacing.xxs }}>
+                {shown.map((t) => (
+                  <ListRow
+                    key={t.id}
+                    title={t.title}
+                    icon="checkbox-outline"
+                    accessibilityLabel={`Open ${t.title}`}
+                    onPress={() => onOpenTask?.(t.id)}
+                  />
+                ))}
+              </Card>
             </View>
           ) : null}
           <Review
@@ -266,10 +309,7 @@ export function ForgettingView({
             items={reschedules}
             label={(r) => r.title}
             render={(r) => (
-              <>
-                <Text style={{ fontWeight: '600' }}>{r.title}</Text>
-                <Text>{`${r.from ?? 'No deadline'} -> ${r.to}`}</Text>
-              </>
+              <ItemText icon="calendar-outline" title={r.title} detail={`${r.from ?? 'No deadline'} -> ${r.to}`} />
             )}
             testID="reschedule"
             applyLabel={(n) => `Apply (${n})`}
@@ -282,10 +322,7 @@ export function ForgettingView({
             items={fun}
             label={(f) => f.title}
             render={(f) => (
-              <>
-                <Text style={{ fontWeight: '600' }}>{f.title}</Text>
-                <Text>{f.category}</Text>
-              </>
+              <ItemText icon="happy-outline" title={f.title} detail={f.category} />
             )}
             testID="fun"
             applyLabel={(n) => `Add to bucket list (${n})`}
@@ -298,11 +335,12 @@ export function ForgettingView({
             items={suggestions}
             label={(s) => s.title}
             render={(s) => (
-              <>
-                <Text style={{ fontWeight: '600' }}>{s.title}</Text>
-                <Text>{s.category}{s.deadline ? ` · ${s.deadline}` : ''}</Text>
-                {s.notes ? <Text>{s.notes}</Text> : null}
-              </>
+              <ItemText
+                icon="add-circle-outline"
+                title={s.title}
+                detail={`${s.category}${s.deadline ? ` · ${s.deadline}` : ''}`}
+                notes={s.notes}
+              />
             )}
             testID="suggestion"
             applyLabel={(n) => `Save accepted (${n})`}
@@ -312,6 +350,6 @@ export function ForgettingView({
           />
         </View>
       ) : null}
-    </ScrollView>
+    </Screen>
   );
 }

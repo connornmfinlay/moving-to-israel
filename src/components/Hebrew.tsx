@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { HEBREW_TOPICS, PHRASES, type HebrewTopic, type Phrase } from '../hebrew/phrases';
+import { Badge, Card, Checkbox, Icon, Screen, colors, radii, spacing, typography } from '../ui';
 
 type Props = {
   /** Topics worth practising now; shown first and marked "Now". */
@@ -16,11 +17,38 @@ export function topicLabel(topic: HebrewTopic): string {
 
 export function PhraseText({ phrase }: { phrase: Phrase }) {
   return (
-    <>
-      <Text style={{ fontSize: 20, writingDirection: 'rtl', textAlign: 'right' }}>{phrase.hebrew}</Text>
-      <Text style={{ fontStyle: 'italic', color: '#374151', marginTop: 4 }}>{phrase.transliteration}</Text>
-      <Text style={{ color: '#6b7280', marginTop: 2 }}>{phrase.english}</Text>
-    </>
+    <View style={{ gap: spacing.xxs }}>
+      <Text style={{ ...typography.title, writingDirection: 'rtl', textAlign: 'right' }}>{phrase.hebrew}</Text>
+      <Text style={{ ...typography.callout, fontStyle: 'italic', color: colors.text }}>{phrase.transliteration}</Text>
+      <Text style={typography.callout}>{phrase.english}</Text>
+    </View>
+  );
+}
+
+function TopicTab({ label, active, now, onPress }: { label: string; active: boolean; now: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+      accessibilityLabel={`${label}${now ? ' · Now' : ''}`}
+      onPress={onPress}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.xxs,
+        paddingVertical: 6,
+        paddingHorizontal: spacing.sm,
+        borderRadius: radii.pill,
+        borderWidth: 1,
+        borderColor: active ? colors.primary : colors.border,
+        backgroundColor: active ? colors.primary : colors.surface,
+      }}
+    >
+      <Text style={{ ...typography.callout, color: active ? colors.white : colors.text, fontWeight: active ? '600' : '500' }}>
+        {label}
+      </Text>
+      {now ? <Badge label="Now" tone={active ? 'neutral' : 'primary'} /> : null}
+    </Pressable>
   );
 }
 
@@ -31,32 +59,37 @@ export function Hebrew({ currentTopics, learnedIds, onToggleLearned }: Props) {
   const [selected, setSelected] = useState<HebrewTopic>(topics[0]);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-      <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: '600' }}>
-        {`${learnedIds.size} ${learnedIds.size === 1 ? 'word' : 'words'} learned`}
-      </Text>
-      <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
-        {topics.map((topic) => {
-          const active = topic === selected;
-          const label = `${topicLabel(topic)}${now.has(topic) ? ' · Now' : ''}`;
-          return (
-            <Pressable
-              key={topic}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              accessibilityLabel={label}
-              onPress={() => setSelected(topic)}
-              style={{
-                paddingVertical: 6,
-                paddingHorizontal: 12,
-                borderRadius: 16,
-                backgroundColor: active ? '#2563eb' : '#f3f4f6',
-              }}
-            >
-              <Text style={{ color: active ? 'white' : '#111827' }}>{label}</Text>
-            </Pressable>
-          );
-        })}
+    <Screen>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <View
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: radii.pill,
+            backgroundColor: colors.successSoft,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name="school-outline" size={22} color={colors.success} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text accessibilityRole="header" style={typography.headline}>
+            {`${learnedIds.size} ${learnedIds.size === 1 ? 'word' : 'words'} learned`}
+          </Text>
+          <Text style={typography.caption}>Tap a phrase to mark it learned.</Text>
+        </View>
+      </Card>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs }}>
+        {topics.map((topic) => (
+          <TopicTab
+            key={topic}
+            label={topicLabel(topic)}
+            active={topic === selected}
+            now={now.has(topic)}
+            onPress={() => setSelected(topic)}
+          />
+        ))}
       </ScrollView>
       {PHRASES[selected].map((phrase) => {
         const learned = learnedIds.has(phrase.id);
@@ -67,21 +100,32 @@ export function Hebrew({ currentTopics, learnedIds, onToggleLearned }: Props) {
             accessibilityState={{ checked: learned }}
             accessibilityLabel={`${phrase.english}, ${learned ? 'learned' : 'not learned'}`}
             onPress={() => onToggleLearned(phrase.id, !learned)}
-            style={{
-              padding: 16,
-              borderRadius: 12,
-              borderWidth: 1,
-              borderColor: learned ? '#16a34a' : '#e5e7eb',
-              backgroundColor: 'white',
-            }}
+            style={({ pressed }) => pressed && { opacity: 0.85 }}
           >
-            <PhraseText phrase={phrase} />
-            <Text style={{ color: learned ? '#16a34a' : '#2563eb', marginTop: 8 }}>
-              {learned ? '✓ Learned' : 'Mark learned'}
-            </Text>
+            <Card
+              style={[
+                { gap: spacing.sm, borderWidth: 1, borderColor: 'transparent' },
+                learned && { backgroundColor: colors.successSoft, borderColor: colors.success },
+              ]}
+            >
+              <PhraseText phrase={phrase} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+                {/* Visual only: the whole card is the accessible checkbox. */}
+                <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <Checkbox
+                    checked={learned}
+                    onToggle={() => onToggleLearned(phrase.id, !learned)}
+                    accessibilityLabel={phrase.english}
+                  />
+                </View>
+                <Text style={{ ...typography.callout, color: learned ? colors.success : colors.primary, fontWeight: '600' }}>
+                  {learned ? 'Learned' : 'Mark learned'}
+                </Text>
+              </View>
+            </Card>
           </Pressable>
         );
       })}
-    </ScrollView>
+    </Screen>
   );
 }
