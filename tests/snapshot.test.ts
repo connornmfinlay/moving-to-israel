@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { buildSnapshot } from '../src/ai/snapshot';
+import { buildSnapshot, snapshotRefs } from '../src/ai/snapshot';
 import type { profile, tasks } from '../src/db/schema';
 
 type ProfileRow = typeof profile.$inferSelect;
@@ -34,8 +34,9 @@ const task = (id: number, done: boolean, deadline: string | null = null): TaskRo
 
 describe('buildSnapshot', () => {
   it('builds the minimal payload shape', () => {
-    const snap = buildSnapshot(me, [task(1, false, '2026-10-01'), task(2, true)]);
+    const snap = buildSnapshot(me, [task(1, false, '2026-10-01'), task(2, true)], new Date(2026, 8, 27, 23, 30));
     expect(snap).toEqual({
+      today: '2026-09-27',
       moveDate: '2027-01-15',
       circumstances: {
         movingFrom: 'London',
@@ -46,9 +47,20 @@ describe('buildSnapshot', () => {
         shipping: true,
         household: 'alone',
       },
-      openTasks: [{ title: 'Task 1', category: 'Documents', deadline: '2026-10-01' }],
-      doneTasks: [{ title: 'Task 2', category: 'Documents', deadline: null }],
+      openTasks: [{ ref: 't1', title: 'Task 1', category: 'Documents', deadline: '2026-10-01' }],
+      doneTasks: [{ ref: 't2', title: 'Task 2', category: 'Documents', deadline: null }],
     });
+  });
+
+  it('keeps a ref -> task id map on device, outside the serialised payload', () => {
+    const named = (id: number, done: boolean) => ({ ...task(id, done), title: 'x' });
+    const snap = buildSnapshot(me, [named(9012, true), named(9030, false), named(9005, false)]);
+    expect(snap.openTasks.map((t) => t.ref)).toEqual(['t1', 't2']);
+    expect(snap.doneTasks.map((t) => t.ref)).toEqual(['t3']);
+    expect([...snapshotRefs(snap)]).toEqual([['t1', 9030], ['t2', 9005], ['t3', 9012]]);
+    const json = JSON.stringify(snap);
+    for (const id of ['9012', '9030', '9005']) expect(json).not.toContain(id);
+    expect(snapshotRefs(JSON.parse(json)).size).toBe(0);
   });
 
   it('excludes notes, links, reminders, ids and name', () => {
