@@ -1,5 +1,5 @@
 # Journal screen and "Your move to Israel" story view
-Status: todo
+Status: done
 
 ## Goal
 UI for the moving journal.
