@@ -1,5 +1,5 @@
 # Hebrew alphabet and nikud
-Status: todo
+Status: done
 
 ## Goal
 Learn to read: the 22 letters, 5 final forms and basic vowel marks.
