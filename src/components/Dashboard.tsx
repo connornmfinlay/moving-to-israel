@@ -2,7 +2,9 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { daysUntil } from '../logic/dates';
 import { type Milestone, milestonesFor } from '../logic/milestones';
 import { type ProgressTask, nextUp, percentReady, tasksThisWeek } from '../logic/progress';
+import type { Phrase } from '../hebrew/phrases';
 import { Countdown } from './Countdown';
+import { PhraseText } from './Hebrew';
 import { ProgressRing } from './ProgressRing';
 import { TaskRow, type TaskRowTask } from './TaskRow';
 
@@ -15,6 +17,8 @@ type Props = {
   onOpenTask: (id: number) => void;
   onOpenSettings?: () => void;
   onOpenTimeline?: () => void;
+  phraseOfTheDay?: Phrase | null;
+  onOpenHebrew?: () => void;
   now?: Date;
 };
 
@@ -63,8 +67,23 @@ function MilestoneSection({ milestones }: { milestones: readonly Milestone[] }) 
   );
 }
 
-/** Home dashboard: countdown, percent-ready ring, milestones, next-up and this-week task lists. */
-export function Dashboard({ name, moveDate, tasks, onOpenTask, onOpenSettings, onOpenTimeline, now = new Date() }: Props) {
+function PhraseCard({ phrase, onPress }: { phrase: Phrase; onPress?: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole={onPress ? 'link' : undefined}
+      accessibilityLabel={`Phrase of the day: ${phrase.english}`}
+      onPress={onPress}
+      disabled={!onPress}
+      style={{ alignSelf: 'stretch', padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#e5e7eb', backgroundColor: 'white' }}
+    >
+      <Text style={{ fontWeight: '600', marginBottom: 8 }}>Phrase of the day</Text>
+      <PhraseText phrase={phrase} />
+    </Pressable>
+  );
+}
+
+/** Home dashboard: countdown, percent-ready ring, milestones, phrase of the day, next-up and this-week task lists. */
+export function Dashboard({ name, moveDate, tasks, onOpenTask, onOpenSettings, onOpenTimeline, phraseOfTheDay, onOpenHebrew, now = new Date() }: Props) {
   const done = tasks.filter((task) => task.done).length;
   const firstName = name?.trim();
   return (
@@ -88,6 +107,7 @@ export function Dashboard({ name, moveDate, tasks, onOpenTask, onOpenSettings, o
           <Text style={{ color: '#2563eb' }}>See timeline</Text>
         </Pressable>
       ) : null}
+      {phraseOfTheDay ? <PhraseCard phrase={phraseOfTheDay} onPress={onOpenHebrew} /> : null}
       <TaskSection title="Next up" tasks={nextUp(tasks, 3)} empty="All caught up" onOpenTask={onOpenTask} now={now} />
       <TaskSection
         title="This week"

@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Dashboard } from '../src/components/Dashboard';
 import { getDatabase } from '../src/db/client';
 import { type Task, createProfileRepository, createTaskRepository } from '../src/db/repos';
+import { currentTopics, phraseOfTheDay } from '../src/logic/hebrew';
 
 export default function Home() {
   const router = useRouter();
@@ -28,6 +29,7 @@ export default function Home() {
     }, []),
   );
 
+  const openCategories = tasks.filter((task) => !task.done).map((task) => task.category);
   return (
     <Dashboard
       name={name}
@@ -36,6 +38,8 @@ export default function Home() {
       onOpenTask={(id) => router.push(`/tasks/${id}`)}
       onOpenSettings={() => router.push('/settings')}
       onOpenTimeline={() => router.push('/timeline')}
+      phraseOfTheDay={phraseOfTheDay(currentTopics(moveDate, openCategories))}
+      onOpenHebrew={() => router.push('/hebrew')}
     />
   );
 }

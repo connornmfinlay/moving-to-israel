@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Countdown } from '../src/components/Countdown';
 import { Dashboard } from '../src/components/Dashboard';
 import { ProgressRing, ringGeometry } from '../src/components/ProgressRing';
@@ -29,6 +29,18 @@ describe('home dashboard', () => {
     expect(screen.getByText('0%')).toBeTruthy();
     expect(screen.getByText('No tasks yet')).toBeTruthy();
     expect(screen.getByText('Set your moving date')).toBeTruthy();
+  });
+
+  it('shows the phrase of the day card linking to Hebrew', async () => {
+    const onOpenHebrew = jest.fn();
+    const phrase = { id: 'x', hebrew: 'שלום', transliteration: 'shalom', english: 'Hello' };
+    await render(<Dashboard moveDate={null} tasks={[]} now={now} onOpenTask={noop} phraseOfTheDay={phrase} onOpenHebrew={onOpenHebrew} />);
+    expect(screen.getByText('Phrase of the day')).toBeTruthy();
+    expect(screen.getByText('שלום')).toBeTruthy();
+    expect(screen.getByText('shalom')).toBeTruthy();
+    expect(screen.getByText('Hello')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Phrase of the day: Hello'));
+    expect(onOpenHebrew).toHaveBeenCalled();
   });
 
   it('labels moving day and past moves', async () => {

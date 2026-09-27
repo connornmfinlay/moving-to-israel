@@ -1,5 +1,5 @@
 # Hebrew screen and dashboard phrase card
-Status: todo
+Status: done
 
 ## Goal
 Show Hebrew phrases in the app.
