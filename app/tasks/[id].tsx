@@ -1,11 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Text } from 'react-native';
+import { Linking } from 'react-native';
 import { Subtasks } from '../../src/components/Subtasks';
 import { TaskDetail, type TaskDetailUpdate } from '../../src/components/TaskDetail';
 import { getDatabase } from '../../src/db/client';
 import { type Subtask, type Task, createSubtaskRepository, createTaskRepository } from '../../src/db/repos';
 import { reminders } from '../../src/notifications';
+import { EmptyState, Screen } from '../../src/ui';
 
 export default function TaskDetailScreen() {
   const router = useRouter();
@@ -70,7 +71,13 @@ export default function TaskDetailScreen() {
   };
 
   if (task === undefined) return null;
-  if (task === null) return <Text style={{ padding: 16 }}>Task not found</Text>;
+  if (task === null) {
+    return (
+      <Screen>
+        <EmptyState icon="search-outline" title="Task not found" message="It may have been deleted." />
+      </Screen>
+    );
+  }
   return (
     <TaskDetail key={task.id} task={task} onSave={save} onOpenLink={openLink}>
       <Subtasks
