@@ -1,5 +1,5 @@
 # Timeline screen
-Status: todo
+Status: done
 
 ## Goal
 Visual vertical timeline of the move.

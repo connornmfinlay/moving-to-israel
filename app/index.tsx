@@ -31,6 +31,7 @@ export default function Home() {
       tasks={tasks}
       onOpenTask={(id) => router.push(`/tasks/${id}`)}
       onOpenSettings={() => router.push('/settings')}
+      onOpenTimeline={() => router.push('/timeline')}
     />
   );
 }

@@ -13,6 +13,7 @@ type Props = {
   tasks: readonly DashboardTask[];
   onOpenTask: (id: number) => void;
   onOpenSettings?: () => void;
+  onOpenTimeline?: () => void;
   now?: Date;
 };
 
@@ -62,7 +63,7 @@ function MilestoneSection({ milestones }: { milestones: readonly Milestone[] }) 
 }
 
 /** Home dashboard: countdown, percent-ready ring, milestones, next-up and this-week task lists. */
-export function Dashboard({ moveDate, tasks, onOpenTask, onOpenSettings, now = new Date() }: Props) {
+export function Dashboard({ moveDate, tasks, onOpenTask, onOpenSettings, onOpenTimeline, now = new Date() }: Props) {
   const done = tasks.filter((task) => task.done).length;
   return (
     <ScrollView contentContainerStyle={{ alignItems: 'center', gap: 32, padding: 24 }}>
@@ -77,6 +78,11 @@ export function Dashboard({ moveDate, tasks, onOpenTask, onOpenSettings, now = n
         {tasks.length === 0 ? 'No tasks yet' : `${done} of ${tasks.length} tasks done`}
       </Text>
       <MilestoneSection milestones={milestonesFor(moveDate, now)} />
+      {onOpenTimeline ? (
+        <Pressable accessibilityRole="link" onPress={onOpenTimeline}>
+          <Text style={{ color: '#2563eb' }}>See timeline</Text>
+        </Pressable>
+      ) : null}
       <TaskSection title="Next up" tasks={nextUp(tasks, 3)} empty="All caught up" onOpenTask={onOpenTask} now={now} />
       <TaskSection
         title="This week"

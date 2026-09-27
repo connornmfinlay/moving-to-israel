@@ -1,11 +1,12 @@
 import { Pressable, ScrollView, Text } from 'react-native';
 
-export type MoreRoute = '/budget' | '/settings';
+export type MoreRoute = '/budget' | '/settings' | '/timeline';
 
 // Secondary screens. Append an entry here to add a screen to the hub.
 export const MORE_ITEMS: { label: string; route: MoreRoute; description: string }[] = [
   { label: 'Budget', route: '/budget', description: 'Moving costs and your budget target' },
   { label: 'Settings', route: '/settings', description: 'Edit your profile and move date' },
+  { label: 'Timeline', route: '/timeline', description: 'Your move, phase by phase' },
 ];
 
 export function MoreHub({ onNavigate }: { onNavigate: (route: MoreRoute) => void }) {
