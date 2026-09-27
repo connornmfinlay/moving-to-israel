@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import type { NewBucketItem, NewTask } from '../db/repos';
 import { isCalendarDate } from '../logic/dates';
 import { CATEGORIES, type Category } from '../plan/templates';
+import { Button, Chip, colors, Icon, radii, shadow, spacing, TextField, typography } from '../ui';
 import { LIFE_CATEGORIES, type LifeCategory } from './LifeList';
 import { categoryLabel } from './TaskList';
 
@@ -31,28 +32,10 @@ export function saveCapture(repos: CaptureRepos, capture: Capture): '/tasks' | '
 
 type Props = { onSave: (capture: Capture) => void; onCancel: () => void };
 
-const input = { borderWidth: 1, borderColor: '#d1d5db', borderRadius: 6, padding: 8 } as const;
-const button = { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 6, backgroundColor: '#e5e7eb' } as const;
-
-const chip = { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 12, backgroundColor: '#e5e7eb' } as const;
-
 const TARGETS = [
-  { kind: 'task', label: 'Task' },
-  { kind: 'bucket', label: 'Bucket item' },
+  { kind: 'task', label: 'Task', icon: 'checkbox-outline' },
+  { kind: 'bucket', label: 'Bucket item', icon: 'star-outline' },
 ] as const;
-
-function CategoryChip({ category, selected, onPress }: { category: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={[chip, selected && { backgroundColor: '#bfdbfe' }]}
-    >
-      <Text>{categoryLabel(category)}</Text>
-    </Pressable>
-  );
-}
 
 /** Capture sheet: type a line, pick task (optional date) or bucket item and a category, save. */
 export function QuickCapture({ onSave, onCancel }: Props) {
@@ -73,57 +56,83 @@ export function QuickCapture({ onSave, onCancel }: Props) {
   };
 
   return (
-    <View style={{ padding: 16, gap: 12 }}>
-      <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: '600' }}>
-        Quick capture
-      </Text>
-      <TextInput
+    <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.lg, gap: spacing.md }}>
+      <View style={{ gap: spacing.xxs }}>
+        <Text accessibilityRole="header" style={typography.title}>
+          Quick capture
+        </Text>
+        <Text style={typography.callout}>Jot it down now, sort it out later.</Text>
+      </View>
+      <View
+        style={{
+          flexDirection: 'row',
+          backgroundColor: colors.border,
+          borderRadius: radii.md,
+          padding: spacing.xxs,
+          gap: spacing.xxs,
+        }}
+      >
+        {TARGETS.map((t) => {
+          const selected = kind === t.kind;
+          return (
+            <Pressable
+              key={t.kind}
+              accessibilityRole="button"
+              accessibilityLabel={t.label}
+              accessibilityState={{ selected }}
+              onPress={() => setKind(t.kind)}
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: spacing.xxs,
+                paddingVertical: spacing.xs,
+                borderRadius: radii.sm,
+                backgroundColor: selected ? colors.surface : 'transparent',
+                ...(selected ? shadow : null),
+              }}
+            >
+              <Icon name={t.icon} size={16} color={selected ? colors.primary : colors.textSecondary} />
+              <Text style={[typography.callout, { fontWeight: '600', color: selected ? colors.text : colors.textSecondary }]}>
+                {t.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <TextField
         accessibilityLabel="Capture text"
         placeholder="What's on your mind?"
         value={text}
         onChangeText={setText}
         autoFocus
-        style={input}
       />
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {TARGETS.map((t) => (
-          <Pressable
-            key={t.kind}
-            accessibilityRole="button"
-            accessibilityState={{ selected: kind === t.kind }}
-            onPress={() => setKind(t.kind)}
-            style={[button, kind === t.kind && { backgroundColor: '#bfdbfe' }]}
-          >
-            <Text>{t.label}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <View accessibilityLabel="Category" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {kind === 'task'
-          ? CATEGORIES.map((c) => (
-              <CategoryChip key={c} category={c} selected={taskCategory === c} onPress={() => setTaskCategory(c)} />
-            ))
-          : LIFE_CATEGORIES.map((c) => (
-              <CategoryChip key={c} category={c} selected={bucketCategory === c} onPress={() => setBucketCategory(c)} />
-            ))}
+      <View style={{ gap: spacing.xs }}>
+        <Text style={typography.overline}>Category</Text>
+        <View accessibilityLabel="Category" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+          {kind === 'task'
+            ? CATEGORIES.map((c) => (
+                <Chip key={c} label={categoryLabel(c)} selected={taskCategory === c} onPress={() => setTaskCategory(c)} />
+              ))
+            : LIFE_CATEGORIES.map((c) => (
+                <Chip key={c} label={categoryLabel(c)} selected={bucketCategory === c} onPress={() => setBucketCategory(c)} />
+              ))}
+        </View>
       </View>
       {kind === 'task' ? (
-        <TextInput
+        <TextField
+          label="Due date"
           accessibilityLabel="Date (optional)"
           placeholder="YYYY-MM-DD (optional)"
           value={date}
           onChangeText={setDate}
-          style={input}
         />
       ) : null}
-      {error ? <Text style={{ color: '#dc2626' }}>{error}</Text> : null}
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Pressable accessibilityRole="button" onPress={save} style={button}>
-          <Text>Save</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={onCancel} style={button}>
-          <Text>Cancel</Text>
-        </Pressable>
+      {error ? <Text style={[typography.callout, { color: colors.danger }]}>{error}</Text> : null}
+      <View style={{ gap: spacing.xs }}>
+        <Button title="Save" icon="checkmark" size="lg" onPress={save} />
+        <Button title="Cancel" variant="ghost" onPress={onCancel} />
       </View>
     </View>
   );

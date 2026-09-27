@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Card, Checkbox, colors, Icon, radii, Screen, SectionHeader, spacing, typography } from '../ui';
 
 export type AdventureItem = { id: number; title: string; done: boolean };
 
@@ -13,41 +14,67 @@ export function adventureCount(adventures: readonly AdventureItem[]): string {
   return `${done}/${adventures.length} adventures completed`;
 }
 
+function ProgressCard({ adventures }: { adventures: readonly AdventureItem[] }) {
+  const done = adventures.filter((adventure) => adventure.done).length;
+  const ratio = adventures.length ? done / adventures.length : 0;
+  return (
+    <Card style={{ gap: spacing.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <View
+          style={{
+            width: spacing.xxxl,
+            height: spacing.xxxl,
+            borderRadius: radii.pill,
+            backgroundColor: colors.successSoft,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name="compass-outline" size={22} color={colors.success} />
+        </View>
+        <View style={{ flex: 1, gap: spacing.xxs }}>
+          <Text accessibilityRole="header" style={typography.headline}>
+            {adventureCount(adventures)}
+          </Text>
+          <Text style={typography.caption}>Little adventures to make Israel feel like home</Text>
+        </View>
+      </View>
+      <View style={{ height: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.border, overflow: 'hidden' }}>
+        <View style={{ width: `${ratio * 100}%`, height: '100%', borderRadius: radii.pill, backgroundColor: colors.success }} />
+      </View>
+    </Card>
+  );
+}
+
 /** First 100 Days adventures checklist with a completed-count header. */
 export function Adventures({ adventures, onToggle }: Props) {
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 8 }}>
-      <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: '600', marginBottom: 8 }}>
-        {adventureCount(adventures)}
-      </Text>
-      {adventures.map((adventure) => (
-        <Pressable
-          key={adventure.id}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: adventure.done }}
-          accessibilityLabel={adventure.title}
-          onPress={() => onToggle(adventure.id)}
-          style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 8 }}
-        >
+    <Screen>
+      <ProgressCard adventures={adventures} />
+      <SectionHeader title="Checklist" />
+      <Card style={{ paddingVertical: spacing.xs }}>
+        {adventures.map((adventure, index) => (
           <View
+            key={adventure.id}
             style={{
-              width: 22,
-              height: 22,
-              borderRadius: 6,
-              borderWidth: 2,
-              borderColor: adventure.done ? '#16a34a' : '#9ca3af',
-              backgroundColor: adventure.done ? '#16a34a' : 'transparent',
+              flexDirection: 'row',
               alignItems: 'center',
-              justifyContent: 'center',
+              gap: spacing.sm,
+              paddingVertical: spacing.sm,
+              borderTopWidth: index === 0 ? 0 : 1,
+              borderTopColor: colors.hairline,
             }}
           >
-            {adventure.done ? <Text style={{ color: 'white', fontWeight: '700' }}>{'✓'}</Text> : null}
+            <Checkbox checked={adventure.done} onToggle={() => onToggle(adventure.id)} accessibilityLabel={adventure.title} />
+            <Text
+              onPress={() => onToggle(adventure.id)}
+              style={[typography.body, { flex: 1 }, adventure.done && { color: colors.textMuted, textDecorationLine: 'line-through' }]}
+            >
+              {adventure.title}
+            </Text>
           </View>
-          <Text style={{ flex: 1, color: adventure.done ? '#6b7280' : '#111827', textDecorationLine: adventure.done ? 'line-through' : 'none' }}>
-            {adventure.title}
-          </Text>
-        </Pressable>
-      ))}
-    </ScrollView>
+        ))}
+      </Card>
+    </Screen>
   );
 }
