@@ -1,5 +1,5 @@
 # Places schema and repository
-Status: todo
+Status: done
 
 ## Goal
 Storage for the Israel map (docs/PROJECT.md feature 7): saved places.

@@ -1,4 +1,5 @@
-import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import type { PlaceCategory } from './placeCategories';
 
 // Calendar dates use YYYY-MM-DD; reminder timestamps use UTC ISO 8601 strings.
 export const profile = sqliteTable('profile', {
@@ -62,4 +63,13 @@ export const budgetItems = sqliteTable('budget_items', {
   category: text('category').$type<BudgetCategory>().notNull(),
   estimate: integer('estimate').notNull().default(0),
   spent: integer('spent').notNull().default(0),
+});
+
+export const places = sqliteTable('places', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  category: text('category').$type<PlaceCategory>().notNull(),
+  latitude: real('latitude').notNull(),
+  longitude: real('longitude').notNull(),
+  notes: text('notes'),
 });

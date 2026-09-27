@@ -43,6 +43,13 @@
       "when": 1790524880945,
       "tag": "0005_previous_leopardon",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1790525091159,
+      "tag": "0006_glamorous_whistler",
+      "breakpoints": true
     }
   ]
 }

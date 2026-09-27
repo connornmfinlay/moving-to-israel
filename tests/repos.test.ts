@@ -6,6 +6,7 @@ import * as schema from '../src/db/schema';
 import {
   createProfileRepository, createTaskRepository, createSubtaskRepository,
   createMilestoneRepository, createBucketItemRepository, createBudgetItemRepository,
+  createPlaceRepository, PLACE_CATEGORIES,
 } from '../src/db/repos';
 
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite');
@@ -33,6 +34,7 @@ describe('repositories with real in-memory SQLite', () => {
       profile: createProfileRepository(db), tasks: createTaskRepository(db),
       subtasks: createSubtaskRepository(db), milestones: createMilestoneRepository(db),
       bucket: createBucketItemRepository(db), budget: createBudgetItemRepository(db),
+      places: createPlaceRepository(db),
     };
   }
 
@@ -161,5 +163,31 @@ describe('repositories with real in-memory SQLite', () => {
     expect(repos.budget.list()).toEqual([second]);
     expect(repos.budget.update(first.id, { spent: 1 })).toBeUndefined();
     expect(repos.budget.delete(first.id)).toBeUndefined();
+  });
+
+  it('creates, lists, updates, and deletes places', () => {
+    const first = repos.places.create({
+      name: 'Carmel Market', category: 'restaurant', latitude: 32.0684, longitude: 34.7686,
+      notes: 'Hummus stall',
+    });
+    const second = repos.places.create({
+      name: 'Gordon Beach', category: 'beach', latitude: 32.0836, longitude: 34.7677,
+    });
+    expect(second.notes).toBeNull();
+    expect(repos.places.list()).toEqual([first, second]);
+    expect(repos.places.update(first.id, { category: 'cafe', notes: null, latitude: 32.07 }))
+      .toEqual({ ...first, category: 'cafe', notes: null, latitude: 32.07 });
+    expect(repos.places.update(first.id, {})).toEqual(repos.places.list()[0]);
+    expect(repos.places.delete(first.id)?.id).toBe(first.id);
+    expect(repos.places.list()).toEqual([second]);
+    expect(repos.places.update(first.id, { name: 'Missing' })).toBeUndefined();
+    expect(repos.places.delete(first.id)).toBeUndefined();
+  });
+
+  it('exports the place categories', () => {
+    expect(PLACE_CATEGORIES).toEqual([
+      'home', 'work', 'apartment', 'friends-family', 'cafe', 'restaurant', 'beach', 'gym',
+      'community', 'hike', 'weekend-trip', 'other',
+    ]);
   });
 });
