@@ -1,5 +1,5 @@
 # Design system: theme tokens, UI primitives and icon nav bar
-Status: todo
+Status: done
 
 ## Goal
 The app works but looks plain. Keep the existing colour scheme (primary blue #2563eb with slate/gray neutrals) and make it look like a polished, professional iOS app. This task builds the shared foundation; later tasks restyle screens with it.
