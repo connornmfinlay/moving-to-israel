@@ -1,13 +1,14 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { AskChip } from './AskChip';
 import { daysUntil } from '../logic/dates';
 import { type Milestone, milestonesFor } from '../logic/milestones';
 import { type ProgressTask, nextUp, percentReady, tasksThisWeek } from '../logic/progress';
 import { SETTLING_IN_DAYS, settlingDay } from '../logic/settling';
 import type { Phrase } from '../hebrew/phrases';
+import { Card, Icon, type IconName, colors, radii, Screen, shadow, spacing, typography } from '../ui';
 import { type AdventureItem, adventureCount } from './Adventures';
 import { Countdown } from './Countdown';
-import { PhraseText } from './Hebrew';
 import { ProgressRing } from './ProgressRing';
 import { TaskRow, type TaskRowTask } from './TaskRow';
 
@@ -16,6 +17,7 @@ type DashboardTask = ProgressTask & TaskRowTask & { category?: string };
 type Props = {
   name?: string | null;
   moveDate: string | null;
+  destinationCity?: string | null;
   tasks: readonly DashboardTask[];
   onOpenTask: (id: number) => void;
   onOpenSettings?: () => void;
@@ -28,6 +30,52 @@ type Props = {
   now?: Date;
 };
 
+/** A titled group: overline header (with optional link) above a card. Header and rows share a parent View. */
+function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <View
+      style={{
+        alignSelf: 'stretch',
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        rowGap: spacing.xs,
+      }}
+    >
+      <Text accessibilityRole="header" style={typography.overline}>
+        {title}
+      </Text>
+      {action}
+      <Card style={{ width: '100%', paddingVertical: spacing.xs }}>{children}</Card>
+    </View>
+  );
+}
+
+function TextLink({ label, icon, onPress }: { label: string; icon?: IconName; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      onPress={onPress}
+      hitSlop={spacing.xs}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: spacing.xxs, opacity: pressed ? 0.6 : 1 })}
+    >
+      {icon ? <Icon name={icon} size={16} color={colors.primary} /> : null}
+      <Text style={{ ...typography.callout, color: colors.primary, fontWeight: '600' }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function EmptyLine({ icon, text }: { icon: IconName; text: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.sm }}>
+      <Icon name={icon} size={20} color={colors.success} />
+      <Text style={typography.callout}>{text}</Text>
+    </View>
+  );
+}
+
 function TaskSection({ title, tasks, empty, onOpenTask, now }: {
   title: string;
   tasks: readonly DashboardTask[];
@@ -36,40 +84,60 @@ function TaskSection({ title, tasks, empty, onOpenTask, now }: {
   now: Date;
 }) {
   return (
-    <View style={{ alignSelf: 'stretch' }}>
-      <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: '600', marginBottom: 4 }}>
-        {title}
-      </Text>
+    <Section title={title}>
       {tasks.length === 0 ? (
-        <Text style={{ color: '#6b7280' }}>{empty}</Text>
+        <EmptyLine icon="checkmark-circle" text={empty} />
       ) : (
-        tasks.map((task) => <TaskRow key={task.id} task={task} onPress={onOpenTask} now={now} />)
+        tasks.map((task) => <TaskRow key={task.id} task={task} onPress={onOpenTask} now={now} showCategory />)
       )}
-    </View>
+    </Section>
   );
 }
 
-function MilestoneSection({ milestones }: { milestones: readonly Milestone[] }) {
-  if (milestones.length === 0) return null;
+function MilestoneSection({ milestones, onOpenTimeline }: { milestones: readonly Milestone[]; onOpenTimeline?: () => void }) {
+  if (milestones.length === 0) {
+    return onOpenTimeline ? <TextLink label="See timeline" icon="git-commit-outline" onPress={onOpenTimeline} /> : null;
+  }
   return (
-    <View style={{ alignSelf: 'stretch' }}>
-      <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: '600', marginBottom: 4 }}>
-        Milestones
-      </Text>
-      {milestones.map((milestone) => {
+    <Section
+      title="Milestones"
+      action={onOpenTimeline ? <TextLink label="See timeline" onPress={onOpenTimeline} /> : undefined}
+    >
+      {milestones.map((milestone, index) => {
         const done = milestone.state === 'done';
+        const last = index === milestones.length - 1;
         return (
           <View
             key={milestone.key}
             accessibilityLabel={`${milestone.label}, ${milestone.date}, ${done ? 'done' : 'upcoming'}`}
-            style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}
+            style={{ flexDirection: 'row', gap: spacing.sm }}
           >
-            <Text style={{ color: done ? '#6b7280' : '#111827' }}>{`${done ? '\u2713' : '\u25CB'} ${milestone.label}`}</Text>
-            <Text style={{ color: '#6b7280' }}>{milestone.date}</Text>
+            <View style={{ alignItems: 'center', width: 20 }}>
+              <View style={{ paddingTop: spacing.sm }}>
+                <Icon
+                  name={done ? 'checkmark-circle' : 'ellipse-outline'}
+                  size={20}
+                  color={done ? colors.success : colors.primary}
+                />
+              </View>
+              {last ? null : <View style={{ flex: 1, width: 2, backgroundColor: colors.border }} />}
+            </View>
+            <View
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                gap: spacing.xs,
+                paddingVertical: spacing.sm,
+              }}
+            >
+              <Text style={{ ...typography.body, color: done ? colors.textSecondary : colors.text }}>{milestone.label}</Text>
+              <Text style={typography.caption}>{milestone.date}</Text>
+            </View>
           </View>
         );
       })}
-    </View>
+    </Section>
   );
 }
 
@@ -80,24 +148,73 @@ function PhraseCard({ phrase, onPress }: { phrase: Phrase; onPress?: () => void 
       accessibilityLabel={`Phrase of the day: ${phrase.english}`}
       onPress={onPress}
       disabled={!onPress}
-      style={{ alignSelf: 'stretch', padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#e5e7eb', backgroundColor: 'white' }}
+      style={({ pressed }) => ({
+        alignSelf: 'stretch',
+        padding: spacing.md,
+        gap: spacing.xxs,
+        borderRadius: radii.lg,
+        backgroundColor: colors.surface,
+        opacity: pressed ? 0.85 : 1,
+        ...shadow,
+      })}
     >
-      <Text style={{ fontWeight: '600', marginBottom: 8 }}>Phrase of the day</Text>
-      <PhraseText phrase={phrase} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.xs }}>
+        <Icon name="chatbubble-ellipses-outline" size={16} color={colors.primary} />
+        <Text style={{ ...typography.overline, flex: 1 }}>Phrase of the day</Text>
+        {onPress ? <Icon name="chevron-forward" size={18} color={colors.textMuted} /> : null}
+      </View>
+      <Text style={{ ...typography.largeTitle, writingDirection: 'rtl', textAlign: 'right' }}>{phrase.hebrew}</Text>
+      <Text style={{ ...typography.callout, fontStyle: 'italic' }}>{phrase.transliteration}</Text>
+      <Text style={typography.body}>{phrase.english}</Text>
     </Pressable>
   );
 }
 
-function SettlingHeader({ title, adventures, onOpenAdventures }: {
+function SettlingHeader({ title, city, adventures, onOpenAdventures }: {
   title: string;
+  city?: string | null;
   adventures: readonly AdventureItem[];
   onOpenAdventures?: () => void;
 }) {
+  const destination = city?.trim();
   return (
-    <View style={{ alignItems: 'center' }}>
-      <Text style={{ fontSize: 48, fontWeight: '800', textAlign: 'center' }}>{title}</Text>
-      <Pressable accessibilityRole={onOpenAdventures ? 'link' : undefined} onPress={onOpenAdventures} disabled={!onOpenAdventures}>
-        <Text style={{ fontSize: 18, color: '#374151' }}>{adventureCount(adventures)}</Text>
+    <View
+      style={{
+        alignSelf: 'stretch',
+        alignItems: 'center',
+        backgroundColor: colors.primary,
+        borderRadius: radii.xl,
+        paddingVertical: spacing.xxl,
+        paddingHorizontal: spacing.lg,
+        gap: spacing.xs,
+        ...shadow,
+      }}
+    >
+      <Text style={{ ...typography.largeTitle, color: colors.white, textAlign: 'center' }}>{title}</Text>
+      {destination ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xxs }}>
+          <Icon name="location" size={16} color={colors.primaryTint} />
+          <Text style={{ ...typography.callout, color: colors.white }}>{destination}</Text>
+        </View>
+      ) : null}
+      <Pressable
+        accessibilityRole={onOpenAdventures ? 'link' : undefined}
+        accessibilityLabel={adventureCount(adventures)}
+        onPress={onOpenAdventures}
+        disabled={!onOpenAdventures}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing.xxs,
+          marginTop: spacing.xs,
+          paddingVertical: spacing.xs,
+          paddingHorizontal: spacing.sm,
+          borderRadius: radii.pill,
+          backgroundColor: colors.primaryDark,
+        }}
+      >
+        <Icon name="compass-outline" size={16} color={colors.white} />
+        <Text style={{ ...typography.callout, color: colors.white, fontWeight: '600' }}>{adventureCount(adventures)}</Text>
       </Pressable>
     </View>
   );
@@ -109,12 +226,9 @@ function AdventureSection({ adventures, onOpenAdventures }: {
 }) {
   const next = adventures.filter((adventure) => !adventure.done).slice(0, 3);
   return (
-    <View style={{ alignSelf: 'stretch' }}>
-      <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: '600', marginBottom: 4 }}>
-        Next adventures
-      </Text>
+    <Section title="Next adventures">
       {next.length === 0 ? (
-        <Text style={{ color: '#6b7280' }}>All adventures done</Text>
+        <EmptyLine icon="trophy-outline" text="All adventures done" />
       ) : (
         next.map((adventure) => (
           <Pressable
@@ -122,22 +236,34 @@ function AdventureSection({ adventures, onOpenAdventures }: {
             accessibilityRole={onOpenAdventures ? 'link' : undefined}
             onPress={onOpenAdventures}
             disabled={!onOpenAdventures}
-            style={{ paddingVertical: 4 }}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.sm,
+              paddingVertical: spacing.sm,
+              opacity: pressed ? 0.6 : 1,
+            })}
           >
-            <Text>{`○ ${adventure.title}`}</Text>
+            <Icon name="compass-outline" size={20} color={colors.primary} />
+            <Text style={{ ...typography.body, flex: 1 }}>{adventure.title}</Text>
+            {onOpenAdventures ? <Icon name="chevron-forward" size={18} color={colors.textMuted} /> : null}
           </Pressable>
         ))
       )}
-    </View>
+    </Section>
   );
 }
 
+function formatToday(now: Date): string {
+  return now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
 /**
- * Home dashboard: countdown (or Settling In "Day N" after the move), percent-ready ring, milestones,
- * phrase of the day, next-up and this-week task lists.
+ * Home dashboard: countdown hero (or Settling In "Day N" after the move), percent-ready stats card,
+ * milestones, phrase of the day, next-up and this-week task lists.
  */
 export function Dashboard({
-  name, moveDate, tasks, onOpenTask, onOpenSettings, onOpenTimeline, phraseOfTheDay, onOpenHebrew,
+  name, moveDate, destinationCity, tasks, onOpenTask, onOpenSettings, onOpenTimeline, phraseOfTheDay, onOpenHebrew,
   adventures = [], onOpenAdventures, onAsk, now = new Date(),
 }: Props) {
   const done = tasks.filter((task) => task.done).length;
@@ -146,35 +272,41 @@ export function Dashboard({
   const settling = day !== null && day <= SETTLING_IN_DAYS;
   const settledIn = day !== null && day > SETTLING_IN_DAYS;
   return (
-    <ScrollView contentContainerStyle={{ alignItems: 'center', gap: 32, padding: 24 }}>
-      {onOpenSettings ? (
-        <Pressable accessibilityRole="link" onPress={onOpenSettings} style={{ alignSelf: 'flex-end' }}>
-          <Text style={{ color: '#2563eb' }}>Settings</Text>
-        </Pressable>
-      ) : null}
-      {firstName ? (
-        <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '600' }}>{`Shalom, ${firstName}!`}</Text>
-      ) : null}
+    <Screen>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.sm }}>
+        <View style={{ flex: 1, gap: spacing.xxs }}>
+          <Text style={typography.overline}>{formatToday(now)}</Text>
+          <Text accessibilityRole="header" style={typography.title}>
+            {firstName ? `Shalom, ${firstName}!` : 'Welcome'}
+          </Text>
+        </View>
+        {onOpenSettings ? <TextLink label="Settings" icon="settings-outline" onPress={onOpenSettings} /> : null}
+      </View>
       {settling ? (
-        <SettlingHeader title={`Day ${day}`} adventures={adventures} onOpenAdventures={onOpenAdventures} />
+        <SettlingHeader title={`Day ${day}`} city={destinationCity} adventures={adventures} onOpenAdventures={onOpenAdventures} />
       ) : settledIn ? (
-        <SettlingHeader title="First 100 days complete" adventures={adventures} onOpenAdventures={onOpenAdventures} />
+        <SettlingHeader
+          title="First 100 days complete"
+          city={destinationCity}
+          adventures={adventures}
+          onOpenAdventures={onOpenAdventures}
+        />
       ) : (
-        <Countdown days={daysUntil(moveDate, now)} />
+        <Countdown days={daysUntil(moveDate, now)} city={destinationCity} />
       )}
-      <ProgressRing percent={percentReady(tasks)} />
-      <Text style={{ color: '#6b7280' }}>
-        {tasks.length === 0 ? 'No tasks yet' : `${done} of ${tasks.length} tasks done`}
-      </Text>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
+        <ProgressRing percent={percentReady(tasks)} size={112} strokeWidth={10} />
+        <View style={{ flex: 1, gap: spacing.xxs }}>
+          <Text style={typography.overline}>Progress</Text>
+          <Text style={typography.headline}>
+            {tasks.length === 0 ? 'No tasks yet' : `${done} of ${tasks.length} tasks done`}
+          </Text>
+        </View>
+      </Card>
       {onAsk ? (
         <AskChip label="Ask: What's left before I fly?" question="What's left before I fly?" onAsk={onAsk} />
       ) : null}
-      <MilestoneSection milestones={milestonesFor(moveDate, now)} />
-      {onOpenTimeline ? (
-        <Pressable accessibilityRole="link" onPress={onOpenTimeline}>
-          <Text style={{ color: '#2563eb' }}>See timeline</Text>
-        </Pressable>
-      ) : null}
+      <MilestoneSection milestones={milestonesFor(moveDate, now)} onOpenTimeline={onOpenTimeline} />
       {phraseOfTheDay ? <PhraseCard phrase={phraseOfTheDay} onPress={onOpenHebrew} /> : null}
       {settling ? (
         <>
@@ -196,6 +328,6 @@ export function Dashboard({
         onOpenTask={onOpenTask}
         now={now}
       />
-    </ScrollView>
+    </Screen>
   );
 }

@@ -47,11 +47,11 @@ describe('Settling In dashboard', () => {
     expect(screen.getAllByText('Get an Israeli SIM card').length).toBeGreaterThan(0);
     expect(screen.queryByText('Open an Israeli bank account')).toBeNull();
     expect(screen.getByText('Next adventures')).toBeTruthy();
-    expect(screen.getByText('○ Find a favourite local cafe')).toBeTruthy();
-    expect(screen.getByText('○ Have your first beach day')).toBeTruthy();
-    expect(screen.queryByText('○ Hike in the north')).toBeNull();
-    expect(screen.queryByText('○ Walk the Old City of Jerusalem')).toBeNull();
-    await fireEvent.press(screen.getByText('○ Find a favourite local cafe'));
+    expect(screen.getByText('Find a favourite local cafe')).toBeTruthy();
+    expect(screen.getByText('Have your first beach day')).toBeTruthy();
+    expect(screen.queryByText('Hike in the north')).toBeNull();
+    expect(screen.queryByText('Walk the Old City of Jerusalem')).toBeNull();
+    await fireEvent.press(screen.getByText('Find a favourite local cafe'));
     expect(onOpenAdventures).toHaveBeenCalled();
   });
 
