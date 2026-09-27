@@ -93,6 +93,87 @@ describe('generatePlan', () => {
     expect(plan.map((t) => t.templateId)).toContain('school-records');
   });
 
+  it('household with children adds school tasks; partner-only and alone do not', () => {
+    for (const household of ['kids', 'partner-kids'] as const) {
+      expect(ids({ moveDate: '2027-08-01', household })).toEqual(expect.arrayContaining(['school-records', 'register-school']));
+    }
+    for (const household of ['alone', 'partner', null] as const) {
+      const got = ids({ moveDate: '2027-08-01', household });
+      expect(got).not.toContain('school-records');
+      expect(got).not.toContain('register-school');
+    }
+  });
+
+  const PARTNER_IDS = ['partner-aliyah', 'partner-visa', 'partner-israeli', 'partner-work'];
+
+  it('partner status adds the matching immigration task, only when a partner is coming', () => {
+    const cases = [['also-aliyah', 'partner-aliyah'], ['needs-visa', 'partner-visa'], ['israeli', 'partner-israeli']] as const;
+    for (const [partnerStatus, expected] of cases) {
+      for (const household of ['partner', 'partner-kids'] as const) {
+        const got = ids({ moveDate: '2027-03-01', household, partnerStatus });
+        expect(got).toEqual(expect.arrayContaining([expected, 'partner-work']));
+        expect(got.filter((id) => PARTNER_IDS.includes(id))).toHaveLength(2);
+      }
+      for (const household of ['alone', 'kids', 'family', null] as const) {
+        const got = ids({ moveDate: '2027-03-01', household, partnerStatus });
+        expect(got.filter((id) => PARTNER_IDS.includes(id))).toEqual([]);
+      }
+    }
+    expect(ids({ moveDate: '2027-03-01', household: 'partner' }).filter((id) => PARTNER_IDS.includes(id))).toEqual(['partner-work']);
+  });
+
+  const HOME_IDS = ['current-lease', 'end-of-tenancy', 'sell-or-let', 'mortgage-insurer', 'family-home'];
+
+  it('current home picks the move-out tasks', () => {
+    const home = (currentHome: PlanProfile['currentHome']) =>
+      ids({ moveDate: '2027-03-01', currentHome }).filter((id) => HOME_IDS.includes(id)).sort();
+    expect(home('rent')).toEqual(['current-lease', 'end-of-tenancy']);
+    expect(home('own')).toEqual(['mortgage-insurer', 'sell-or-let']);
+    expect(home('family-home')).toEqual(['family-home']);
+    expect(home(null)).toEqual(['current-lease']);
+  });
+
+  const JOB_IDS = ['job-search', 'job-contract', 'remote-work', 'notice-employer'];
+
+  it('job situation picks the work tasks, only when working', () => {
+    const job = (profile: PlanProfile) => ids({ moveDate: '2027-03-01', ...profile }).filter((id) => JOB_IDS.includes(id)).sort();
+    expect(job({ occupation: 'work', jobStatus: 'job-offer' })).toEqual(['job-contract', 'notice-employer']);
+    expect(job({ occupation: 'work', jobStatus: 'remote' })).toEqual(['remote-work']);
+    expect(job({ occupation: 'work', jobStatus: 'looking' })).toEqual(['job-search', 'notice-employer']);
+    expect(job({ occupation: 'work' })).toEqual(['job-search', 'notice-employer']);
+    for (const occupation of ['study', 'neither', null] as const) {
+      expect(job({ occupation, jobStatus: 'remote' })).toEqual([]);
+    }
+  });
+
+  it('low Hebrew adds ulpan; olim keep it; conversational non-olim do not', () => {
+    for (const hebrewLevel of ['none', 'basic'] as const) {
+      expect(ids({ moveDate: '2027-03-01', makingAliyah: false, hebrewLevel })).toContain('ulpan');
+    }
+    expect(ids({ moveDate: '2027-03-01', makingAliyah: false, hebrewLevel: 'conversational' })).not.toContain('ulpan');
+    expect(ids({ moveDate: '2027-03-01', makingAliyah: false })).not.toContain('ulpan');
+    expect(ids({ moveDate: '2027-03-01', makingAliyah: true, hebrewLevel: 'none' }).filter((id) => id === 'ulpan')).toHaveLength(1);
+  });
+
+  it('driving adds licence tasks before and after the move', () => {
+    const plan = generatePlan({ moveDate: '2027-03-01', willDrive: true });
+    const check = plan.find((t) => t.templateId === 'driving-licence-check')!;
+    const convert = plan.find((t) => t.templateId === 'convert-licence')!;
+    expect(check.offsetDays).toBeLessThan(0);
+    expect(convert.offsetDays).toBeGreaterThan(0);
+    expect(convert.category).toBe('after-arrival');
+    for (const willDrive of [false, null]) {
+      const got = ids({ moveDate: '2027-03-01', willDrive });
+      expect(got).not.toContain('driving-licence-check');
+      expect(got).not.toContain('convert-licence');
+    }
+  });
+
+  it('template ids are unique', () => {
+    const all = TEMPLATES.map((t) => t.id);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
   it('sorts by offset and leaves deadlines null without a valid move date', () => {
     const plan = generatePlan({ moveDate: 'soon' });
     expect(plan.length).toBeGreaterThan(0);

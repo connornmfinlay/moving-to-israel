@@ -1,3 +1,4 @@
+import { hasChildren, hasPartner } from '../db/profileOptions';
 import { isCalendarDate } from '../logic/dates';
 import { TEMPLATES, type Category, type PlanProfile, type Rule, type TaskTemplate } from './templates';
 
@@ -23,11 +24,20 @@ export function matches(rule: Rule | undefined, profile: PlanProfile): boolean {
   if (rule.notAliyah && profile.makingAliyah === true) return false;
   if (rule.hasPets !== undefined && profile.hasPets !== rule.hasPets) return false;
   if (rule.shipping !== undefined && profile.shipping !== rule.shipping) return false;
-  if (rule.household !== undefined && profile.household !== rule.household) return false;
   if (rule.occupation !== undefined && !(profile.occupation && rule.occupation.includes(profile.occupation))) {
     return false;
   }
   if (rule.hasCity !== undefined && (cityOf(profile) !== null) !== rule.hasCity) return false;
+  if (rule.hasPartner !== undefined && (!profile.household || hasPartner(profile.household) !== rule.hasPartner)) return false;
+  if (rule.hasChildren !== undefined && (!profile.household || hasChildren(profile.household) !== rule.hasChildren)) return false;
+  const partnerStatus = hasPartner(profile.household) ? profile.partnerStatus : null;
+  if (rule.partnerStatus !== undefined && !(partnerStatus && rule.partnerStatus.includes(partnerStatus))) return false;
+  if (rule.currentHome !== undefined && !rule.currentHome.includes(profile.currentHome ?? null)) return false;
+  const jobStatus = profile.occupation === 'work' ? (profile.jobStatus ?? null) : null;
+  if (rule.jobStatus !== undefined && !rule.jobStatus.includes(jobStatus)) return false;
+  if (rule.hebrewLevel !== undefined && !(profile.hebrewLevel && rule.hebrewLevel.includes(profile.hebrewLevel))) return false;
+  if (rule.willDrive !== undefined && profile.willDrive !== rule.willDrive) return false;
+  if (rule.anyOf !== undefined && !rule.anyOf.some((r) => matches(r, profile))) return false;
   return true;
 }
 

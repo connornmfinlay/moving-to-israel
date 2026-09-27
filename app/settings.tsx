@@ -20,6 +20,11 @@ function toForm(profile: Profile): SettingsForm {
     hasPets: profile.hasPets ?? undefined,
     shipping: profile.shipping ?? undefined,
     household: profile.household ?? undefined,
+    partnerStatus: profile.partnerStatus ?? undefined,
+    currentHome: profile.currentHome ?? undefined,
+    jobStatus: profile.jobStatus ?? undefined,
+    hebrewLevel: profile.hebrewLevel ?? undefined,
+    willDrive: profile.willDrive ?? undefined,
   };
 }
 
@@ -54,6 +59,11 @@ export default function SettingsScreen() {
         hasPets: values.hasPets ?? null,
         shipping: values.shipping ?? null,
         household: values.household ?? null,
+        partnerStatus: values.partnerStatus ?? null,
+        currentHome: values.currentHome ?? null,
+        jobStatus: values.jobStatus ?? null,
+        hebrewLevel: values.hebrewLevel ?? null,
+        willDrive: values.willDrive ?? null,
       });
       setProfile(updated);
       return newPlanTasks(updated, createTaskRepository(db).list());

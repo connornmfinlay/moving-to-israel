@@ -18,6 +18,11 @@ export type Snapshot = {
     | 'hasPets'
     | 'shipping'
     | 'household'
+    | 'partnerStatus'
+    | 'currentHome'
+    | 'jobStatus'
+    | 'hebrewLevel'
+    | 'willDrive'
   >;
   openTasks: SnapshotTask[];
   doneTasks: SnapshotTask[];
@@ -55,6 +60,11 @@ export function buildSnapshot(me: ProfileRow | null, taskRows: TaskRow[], now: D
       hasPets: me?.hasPets ?? null,
       shipping: me?.shipping ?? null,
       household: me?.household ?? null,
+      partnerStatus: me?.partnerStatus ?? null,
+      currentHome: me?.currentHome ?? null,
+      jobStatus: me?.jobStatus ?? null,
+      hebrewLevel: me?.hebrewLevel ?? null,
+      willDrive: me?.willDrive ?? null,
     },
     openTasks: taskRows.filter((t) => !t.done).map(toTask),
     doneTasks: taskRows.filter((t) => t.done).map(toTask),
