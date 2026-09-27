@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Settings, type SettingsForm } from '../src/components/Settings';
 import { Dashboard } from '../src/components/Dashboard';
 import type { Profile, ProfileUpdate } from '../src/db/repos';
+import { generatePlan } from '../src/plan/generate';
 import { saveSettings, syncMilestones } from '../src/plan/persist';
 
 const now = new Date(2026, 0, 1);
@@ -87,6 +88,35 @@ describe('Settings screen', () => {
       expect.objectContaining({ name: 'Dana L', moveDate: '2026-12-01', destinationCity: 'Tel Aviv', hasPets: true }),
     );
     expect(screen.getByText('Saved')).toBeTruthy();
+  });
+
+  const offer = generatePlan({ moveDate: '2026-12-01', destinationCity: 'Haifa', hasPets: true }).slice(0, 3);
+
+  it('offers new plan tasks after saving and adds only the selected ones', async () => {
+    const onAddTasks = jest.fn();
+    await render(<Settings initial={initial} onSave={jest.fn(async () => offer)} onAddTasks={onAddTasks} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByText('3 new tasks match your answers')).toBeTruthy();
+    await fireEvent(screen.getByLabelText(`Include ${offer[1].title}`), 'valueChange', false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Add selected' }));
+    expect(onAddTasks).toHaveBeenCalledWith([offer[0], offer[2]]);
+    expect(screen.queryByText('3 new tasks match your answers')).toBeNull();
+    expect(screen.getByText('Added 2 tasks')).toBeTruthy();
+  });
+
+  it('adds nothing when the offer is dismissed', async () => {
+    const onAddTasks = jest.fn();
+    await render(<Settings initial={initial} onSave={jest.fn(async () => offer)} onAddTasks={onAddTasks} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
+    expect(onAddTasks).not.toHaveBeenCalled();
+    expect(screen.queryByText('3 new tasks match your answers')).toBeNull();
+  });
+
+  it('shows no offer when there are no new tasks', async () => {
+    await render(<Settings initial={initial} onSave={jest.fn(async () => [])} onAddTasks={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.queryByRole('button', { name: 'Add selected' })).toBeNull();
   });
 
   it('rejects an invalid move date inline', async () => {

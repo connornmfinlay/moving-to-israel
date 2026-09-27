@@ -12,7 +12,7 @@ import {
 import { type Answers, saveAnswers } from '../onboarding/questions';
 import { milestoneNotifyAt, milestonesFor } from '../logic/milestones';
 import type { Reminders } from '../notifications';
-import { generatePlan } from './generate';
+import { type GeneratedTask, generatePlan } from './generate';
 import type { PlanProfile } from './templates';
 
 export type PlanStore = {
@@ -27,8 +27,12 @@ export type PlanStore = {
  */
 export function persistPlan(store: PlanStore, profile: PlanProfile): number {
   if (store.tasks.list().length > 0) return 0;
-  const plan = generatePlan(profile);
-  for (const item of plan) {
+  return insertPlanTasks(store, generatePlan(profile));
+}
+
+/** Inserts generated tasks with their deadlines, links and subtasks. Returns tasks inserted. */
+export function insertPlanTasks(store: PlanStore, items: GeneratedTask[]): number {
+  for (const item of items) {
     const task = store.tasks.create({
       title: item.title,
       category: item.category,
@@ -37,7 +41,14 @@ export function persistPlan(store: PlanStore, profile: PlanProfile): number {
     });
     for (const title of item.subtasks) store.subtasks.create({ taskId: task.id, title });
   }
-  return plan.length;
+  return items.length;
+}
+
+/** Adds the chosen generated tasks in one transaction; existing tasks are untouched. */
+export function addPlanTasks(db: Db, items: GeneratedTask[]): number {
+  return db.transaction((tx) =>
+    insertPlanTasks({ tasks: createTaskRepository(tx), subtasks: createSubtaskRepository(tx) }, items),
+  );
 }
 
 /**
