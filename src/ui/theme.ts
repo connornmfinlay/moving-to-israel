@@ -27,6 +27,7 @@ export const spacing = { xxs: 4, xs: 8, sm: 12, md: 16, lg: 20, xl: 24, xxl: 32,
 export const radii = { sm: 8, md: 12, lg: 16, xl: 24, pill: 999 } as const;
 
 export const typography = {
+  display: { fontSize: 64, fontWeight: '800', letterSpacing: -1, color: colors.text },
   largeTitle: { fontSize: 32, fontWeight: '700', letterSpacing: 0.3, color: colors.text },
   title: { fontSize: 22, fontWeight: '700', letterSpacing: 0.2, color: colors.text },
   headline: { fontSize: 17, fontWeight: '600', letterSpacing: -0.2, color: colors.text },

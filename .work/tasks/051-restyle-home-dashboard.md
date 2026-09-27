@@ -1,5 +1,5 @@
 # Restyle Home dashboard
-Status: todo
+Status: done
 
 ## Goal
 Make the dashboard the polished, warm hero screen of the app using the design system from task 050.

@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import { colors, typography } from '../ui';
 
 type Props = { percent: number; size?: number; strokeWidth?: number };
 
@@ -15,6 +16,7 @@ export function ringGeometry(percent: number, size: number, strokeWidth: number)
 export function ProgressRing({ percent, size = 160, strokeWidth = 14 }: Props) {
   const { clamped, radius, circumference, dashOffset } = ringGeometry(percent, size, strokeWidth);
   const center = size / 2;
+  const stroke = clamped === 100 ? colors.success : colors.primary;
 
   return (
     <View
@@ -24,12 +26,12 @@ export function ProgressRing({ percent, size = 160, strokeWidth = 14 }: Props) {
       style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
     >
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
-        <Circle cx={center} cy={center} r={radius} stroke="#e5e7eb" strokeWidth={strokeWidth} fill="none" />
+        <Circle cx={center} cy={center} r={radius} stroke={colors.primaryTint} strokeWidth={strokeWidth} fill="none" />
         <Circle
           cx={center}
           cy={center}
           r={radius}
-          stroke="#2563eb"
+          stroke={stroke}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           fill="none"
@@ -38,8 +40,8 @@ export function ProgressRing({ percent, size = 160, strokeWidth = 14 }: Props) {
           transform={`rotate(-90 ${center} ${center})`}
         />
       </Svg>
-      <Text style={{ fontSize: 32, fontWeight: '700' }}>{clamped}%</Text>
-      <Text style={{ color: '#6b7280' }}>ready</Text>
+      <Text style={typography.title}>{clamped}%</Text>
+      <Text style={typography.caption}>ready</Text>
     </View>
   );
 }

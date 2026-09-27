@@ -13,6 +13,7 @@ export default function Home() {
   const router = useRouter();
   const [name, setName] = useState<string | null>(null);
   const [moveDate, setMoveDate] = useState<string | null>(null);
+  const [destinationCity, setDestinationCity] = useState<string | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [adventures, setAdventures] = useState<Adventure[]>([]);
 
@@ -25,6 +26,7 @@ export default function Home() {
           const profile = createProfileRepository(db).list()[0];
           setName(profile?.name ?? null);
           setMoveDate(profile?.moveDate ?? null);
+          setDestinationCity(profile?.destinationCity ?? null);
           setTasks(createTaskRepository(db).list());
           if (settlingDay(profile?.moveDate) !== null) {
             const adventureRepo = createAdventureRepository(db);
@@ -44,6 +46,7 @@ export default function Home() {
     <Dashboard
       name={name}
       moveDate={moveDate}
+      destinationCity={destinationCity}
       tasks={tasks}
       onOpenTask={(id) => router.push(`/tasks/${id}`)}
       onOpenSettings={() => router.push('/settings')}
