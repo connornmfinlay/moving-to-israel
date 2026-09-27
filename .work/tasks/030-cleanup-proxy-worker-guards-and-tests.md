@@ -1,5 +1,5 @@
 # Cleanup: proxy worker guards and tests
-Status: todo
+Status: done
 
 ## Goal
 Close the task 017 review note on the AI proxy.

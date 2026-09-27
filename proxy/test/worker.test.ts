@@ -78,4 +78,27 @@ describe('proxy worker', () => {
     const limited: Env = { ...env, LIMITER: { limit: jest.fn().mockResolvedValue({ success: false }) } };
     expect((await handle(req(good), limited, jest.fn(), nextNow())).status).toBe(429);
   });
+
+  it('rejects oversized and malformed bodies before calling Claude', async () => {
+    const f = jest.fn();
+    const big = { ...good, question: 'x'.repeat(40_000) };
+    const tooLarge = await handle(req(big), env, f, nextNow());
+    expect(tooLarge.status).toBe(413);
+    expect(await tooLarge.json()).toEqual({ error: 'too_large' });
+    const malformed = new Request('https://proxy.test/', {
+      method: 'POST', headers: { authorization: 'Bearer tok-a' }, body: '{not json',
+    });
+    const bad = await handle(malformed, env, f, nextNow());
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toEqual({ error: 'bad_json' });
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('tolerates a reply with no content array', async () => {
+    const f = jest.fn(async (_url: string, _init: RequestInit) =>
+      new Response(JSON.stringify({ stop_reason: 'end_turn' }), { status: 200 }));
+    const res = await handle(req(good), env, f, nextNow());
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ answer: '', suggestions: [] });
+  });
 });

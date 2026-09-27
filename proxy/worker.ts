@@ -73,7 +73,7 @@ export async function handle(req: Request, env: Env, fetchImpl: Fetch = fetch, n
   }
 
   type Block = { type: string; name?: string; text?: string; input?: { suggestions?: unknown[] } };
-  let msg: { stop_reason: string; content: Block[] };
+  let msg: { stop_reason?: string; content?: Block[] } | null;
   try {
     const res = await fetchImpl('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -90,9 +90,10 @@ export async function handle(req: Request, env: Env, fetchImpl: Fetch = fetch, n
   } catch {
     return json({ error: 'upstream' }, 502);
   }
-  if (msg.stop_reason === 'refusal') return json({ error: 'refused' }, 422);
-  const text = msg.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
-  const tool = msg.content.find((b) => b.type === 'tool_use' && b.name === SUGGEST_TOOL.name);
+  if (msg?.stop_reason === 'refusal') return json({ error: 'refused' }, 422);
+  const content = Array.isArray(msg?.content) ? msg.content : [];
+  const text = content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+  const tool = content.find((b) => b.type === 'tool_use' && b.name === SUGGEST_TOOL.name);
   return json({ answer: text, suggestions: tool?.input?.suggestions ?? [] });
 }
 
