@@ -1,5 +1,5 @@
 # Hebrew pronunciation audio
-Status: todo
+Status: done
 
 ## Goal
 Hear phrases spoken with the device's Hebrew text-to-speech voice.

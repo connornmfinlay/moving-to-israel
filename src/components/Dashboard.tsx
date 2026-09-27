@@ -11,6 +11,7 @@ import { type AdventureItem, adventureCount } from './Adventures';
 import { Countdown } from './Countdown';
 import { ProgressRing } from './ProgressRing';
 import { TaskRow, type TaskRowTask } from './TaskRow';
+import { SpeakButton } from './SpeakButton';
 
 type DashboardTask = ProgressTask & TaskRowTask & { category?: string };
 
@@ -143,30 +144,37 @@ function MilestoneSection({ milestones, onOpenTimeline }: { milestones: readonly
 
 function PhraseCard({ phrase, onPress }: { phrase: Phrase; onPress?: () => void }) {
   return (
-    <Pressable
-      accessibilityRole={onPress ? 'link' : undefined}
-      accessibilityLabel={`Phrase of the day: ${phrase.english}`}
-      onPress={onPress}
-      disabled={!onPress}
-      style={({ pressed }) => ({
+    <View
+      style={{
         alignSelf: 'stretch',
         padding: spacing.md,
         gap: spacing.xxs,
         borderRadius: radii.lg,
         backgroundColor: colors.surface,
-        opacity: pressed ? 0.85 : 1,
         ...shadow,
-      })}
+      }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.xs }}>
-        <Icon name="chatbubble-ellipses-outline" size={16} color={colors.primary} />
-        <Text style={{ ...typography.overline, flex: 1 }}>Phrase of the day</Text>
-        {onPress ? <Icon name="chevron-forward" size={18} color={colors.textMuted} /> : null}
+      {/* The speaker sits outside this Pressable so screen readers can reach it separately. */}
+      <Pressable
+        accessibilityRole={onPress ? 'link' : undefined}
+        accessibilityLabel={`Phrase of the day: ${phrase.english}`}
+        onPress={onPress}
+        disabled={!onPress}
+        style={({ pressed }) => ({ gap: spacing.xxs, opacity: pressed ? 0.85 : 1 })}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.xs }}>
+          <Icon name="chatbubble-ellipses-outline" size={16} color={colors.primary} />
+          <Text style={{ ...typography.overline, flex: 1 }}>Phrase of the day</Text>
+          {onPress ? <Icon name="chevron-forward" size={18} color={colors.textMuted} /> : null}
+        </View>
+        <Text style={{ ...typography.largeTitle, writingDirection: 'rtl', textAlign: 'right' }}>{phrase.hebrew}</Text>
+        <Text style={{ ...typography.callout, fontStyle: 'italic' }}>{phrase.transliteration}</Text>
+        <Text style={typography.body}>{phrase.english}</Text>
+      </Pressable>
+      <View style={{ alignSelf: 'flex-end' }}>
+        <SpeakButton text={phrase.hebrew} />
       </View>
-      <Text style={{ ...typography.largeTitle, writingDirection: 'rtl', textAlign: 'right' }}>{phrase.hebrew}</Text>
-      <Text style={{ ...typography.callout, fontStyle: 'italic' }}>{phrase.transliteration}</Text>
-      <Text style={typography.body}>{phrase.english}</Text>
-    </Pressable>
+    </View>
   );
 }
 

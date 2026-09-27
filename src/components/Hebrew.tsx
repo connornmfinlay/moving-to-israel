@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { HEBREW_TOPICS, PHRASES, type HebrewTopic, type Phrase } from '../hebrew/phrases';
+import { SpeakButton } from './SpeakButton';
 import { Badge, Card, Checkbox, Icon, Screen, colors, radii, spacing, typography } from '../ui';
 
 type Props = {
@@ -94,23 +95,24 @@ export function Hebrew({ currentTopics, learnedIds, onToggleLearned }: Props) {
       {PHRASES[selected].map((phrase) => {
         const learned = learnedIds.has(phrase.id);
         return (
-          <Pressable
+          <Card
             key={phrase.id}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: learned }}
-            accessibilityLabel={`${phrase.english}, ${learned ? 'learned' : 'not learned'}`}
-            onPress={() => onToggleLearned(phrase.id, !learned)}
-            style={({ pressed }) => pressed && { opacity: 0.85 }}
+            style={[
+              { gap: spacing.sm, borderWidth: 1, borderColor: 'transparent' },
+              learned && { backgroundColor: colors.successSoft, borderColor: colors.success },
+            ]}
           >
-            <Card
-              style={[
-                { gap: spacing.sm, borderWidth: 1, borderColor: 'transparent' },
-                learned && { backgroundColor: colors.successSoft, borderColor: colors.success },
-              ]}
+            {/* The speaker sits outside this Pressable so screen readers can reach it separately. */}
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: learned }}
+              accessibilityLabel={`${phrase.english}, ${learned ? 'learned' : 'not learned'}`}
+              onPress={() => onToggleLearned(phrase.id, !learned)}
+              style={({ pressed }) => [{ gap: spacing.sm }, pressed && { opacity: 0.85 }]}
             >
               <PhraseText phrase={phrase} />
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-                {/* Visual only: the whole card is the accessible checkbox. */}
+                {/* Visual only: the Pressable above is the accessible checkbox. */}
                 <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                   <Checkbox
                     checked={learned}
@@ -122,8 +124,11 @@ export function Hebrew({ currentTopics, learnedIds, onToggleLearned }: Props) {
                   {learned ? 'Learned' : 'Mark learned'}
                 </Text>
               </View>
-            </Card>
-          </Pressable>
+            </Pressable>
+            <View style={{ alignSelf: 'flex-end' }}>
+              <SpeakButton text={phrase.hebrew} />
+            </View>
+          </Card>
         );
       })}
     </Screen>
