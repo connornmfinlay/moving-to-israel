@@ -49,6 +49,9 @@
     "testMatch": [
       "<rootDir>/tests/**/*.test.ts?(x)",
       "<rootDir>/proxy/test/**/*.test.ts"
+    ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/tests/setup/warm-modules.ts"
     ]
   }
 }

@@ -1,5 +1,5 @@
 # Fix flaky test timeouts
-Status: todo
+Status: done
 
 ## Goal
 Several runs have failed on a 5s timeout in tests/task-detail.test.tsx (also once in forgetting and the milestones dashboard test), then passed on rerun. Make the suite reliable.
