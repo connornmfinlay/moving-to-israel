@@ -97,6 +97,26 @@ export const hebrewLearned = sqliteTable('hebrew_learned', {
   learnedAt: text('learned_at').notNull(),
 });
 
+// Spaced-repetition state per Hebrew item (Leitner box 0-5); scheduling lives in src/logic/srs.ts.
+export const hebrewProgress = sqliteTable('hebrew_progress', {
+  itemId: text('item_id').primaryKey(),
+  box: integer('box').notNull().default(0),
+  dueDate: text('due_date').notNull(),
+  correct: integer('correct').notNull().default(0),
+  wrong: integer('wrong').notNull().default(0),
+  lastReviewedAt: text('last_reviewed_at'),
+});
+
+// Daily Hebrew practice totals (YYYY-MM-DD), used for streaks.
+export const hebrewActivity = sqliteTable('hebrew_activity', {
+  date: text('date').primaryKey(),
+  reviews: integer('reviews').notNull().default(0),
+  correct: integer('correct').notNull().default(0),
+  typingChars: integer('typing_chars').notNull().default(0),
+  typingMs: integer('typing_ms').notNull().default(0),
+  typingErrors: integer('typing_errors').notNull().default(0),
+});
+
 // First 100 Days adventures; titles are seeded from src/settling/adventures.ts.
 export const adventures = sqliteTable('adventures', {
   id: integer('id').primaryKey({ autoIncrement: true }),

@@ -1,5 +1,5 @@
 # Hebrew spaced repetition, progress and streaks
-Status: todo
+Status: done
 
 ## Goal
 Real learning needs scheduling and progress: a Leitner-style spaced-repetition engine, per-item progress and daily activity for streaks.
@@ -16,3 +16,5 @@ Real learning needs scheduling and progress: a Leitner-style spaced-repetition e
 
 ## Out of scope
 - UI (062/063/065)
+
+- NOTE: Migration 0012_hebrew_progress added; if parallel tasks also generated 0012, renumber at merge. seedFromLearned is exposed on the repo but not yet called on app start (UI tasks 062/063/065 should call it before building the queue).
