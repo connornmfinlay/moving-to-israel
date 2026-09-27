@@ -1,5 +1,5 @@
 # Israel map screen
-Status: todo
+Status: done
 
 ## Goal
 /map screen showing saved places on a map of Israel, with add/delete.
@@ -18,3 +18,5 @@ Status: todo
 
 ## Out of scope
 - Geocoding/search, photos, directions, sending places anywhere
+
+- NOTE: Android builds need a Google Maps API key (app.json android.config.googleMaps.apiKey) for react-native-maps outside Expo Go; not configured here.

@@ -32,7 +32,7 @@ describe('navigation bar', () => {
   });
 
   it('marks More active on the hub and on every hub route', async () => {
-    for (const pathname of ['/more', '/budget', '/settings']) {
+    for (const pathname of ['/more', '/budget', '/settings', '/map']) {
       await render(<NavBar pathname={pathname} onNavigate={() => {}} />);
       expect(screen.getByRole('tab', { name: 'More' }).props.accessibilityState).toEqual({ selected: true });
       expect(screen.getByRole('tab', { name: 'Tasks' }).props.accessibilityState).toEqual({ selected: false });
@@ -42,10 +42,10 @@ describe('navigation bar', () => {
 });
 
 describe('More hub', () => {
-  it('lists Budget and Settings with descriptions and navigates to them', async () => {
+  it('lists Budget, Settings and Map with descriptions and navigates to them', async () => {
     const onNavigate = jest.fn();
     await render(<MoreHub onNavigate={onNavigate} />);
-    expect(MORE_ITEMS.map((item) => item.route)).toEqual(['/budget', '/settings']);
+    expect(MORE_ITEMS.map((item) => item.route)).toEqual(['/budget', '/settings', '/map']);
     for (const { label, route, description } of MORE_ITEMS) {
       expect(screen.getByText(description)).toBeTruthy();
       await fireEvent.press(screen.getByRole('link', { name: label }));
