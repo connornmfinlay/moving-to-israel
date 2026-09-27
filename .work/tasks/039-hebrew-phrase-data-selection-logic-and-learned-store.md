@@ -1,5 +1,5 @@
 # Hebrew phrase data, selection logic and learned store
-Status: todo
+Status: done
 
 ## Goal
 Hebrew mini-learning (feature 9): phrases tied to the current phase of the move.

@@ -80,3 +80,9 @@ export const journalEntries = sqliteTable('journal_entries', {
   title: text('title').notNull(),
   body: text('body'),
 });
+
+// Hebrew phrases marked as learned; phrase ids come from src/hebrew/phrases.ts.
+export const hebrewLearned = sqliteTable('hebrew_learned', {
+  phraseId: text('phrase_id').primaryKey(),
+  learnedAt: text('learned_at').notNull(),
+});
