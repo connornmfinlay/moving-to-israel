@@ -2,14 +2,18 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Dashboard } from '../src/components/Dashboard';
 import { getDatabase } from '../src/db/client';
-import { type Task, createProfileRepository, createTaskRepository } from '../src/db/repos';
+import {
+  type Adventure, type Task, createAdventureRepository, createProfileRepository, createTaskRepository,
+} from '../src/db/repos';
 import { currentTopics, phraseOfTheDay } from '../src/logic/hebrew';
+import { settlingDay } from '../src/logic/settling';
 
 export default function Home() {
   const router = useRouter();
   const [name, setName] = useState<string | null>(null);
   const [moveDate, setMoveDate] = useState<string | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [adventures, setAdventures] = useState<Adventure[]>([]);
 
   useFocusEffect(
     useCallback(() => {
@@ -21,6 +25,11 @@ export default function Home() {
           setName(profile?.name ?? null);
           setMoveDate(profile?.moveDate ?? null);
           setTasks(createTaskRepository(db).list());
+          if (settlingDay(profile?.moveDate) !== null) {
+            const adventureRepo = createAdventureRepository(db);
+            adventureRepo.seedIfEmpty();
+            setAdventures(adventureRepo.list());
+          }
         })
         .catch((error) => console.error('Failed to load dashboard', error));
       return () => {
@@ -40,6 +49,8 @@ export default function Home() {
       onOpenTimeline={() => router.push('/timeline')}
       phraseOfTheDay={phraseOfTheDay(currentTopics(moveDate, openCategories))}
       onOpenHebrew={() => router.push('/hebrew')}
+      adventures={adventures}
+      onOpenAdventures={() => router.push('/adventures')}
     />
   );
 }
