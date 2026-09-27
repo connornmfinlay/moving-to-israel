@@ -7,7 +7,7 @@ import {
   createProfileRepository, createTaskRepository, createSubtaskRepository,
   createMilestoneRepository, createBucketItemRepository, createBudgetItemRepository,
   createPlaceRepository, PLACE_CATEGORIES, createJournalRepository, createHebrewLearnedRepository,
-  createAdventureRepository,
+  createAdventureRepository, createHebrewProgressRepository,
 } from '../src/db/repos';
 import { ADVENTURE_SEEDS } from '../src/settling/adventures';
 
@@ -38,6 +38,7 @@ describe('repositories with real in-memory SQLite', () => {
       bucket: createBucketItemRepository(db), budget: createBudgetItemRepository(db),
       places: createPlaceRepository(db), journal: createJournalRepository(db),
       hebrew: createHebrewLearnedRepository(db), adventures: createAdventureRepository(db),
+      progress: createHebrewProgressRepository(db),
     };
   }
 
@@ -212,6 +213,47 @@ describe('repositories with real in-memory SQLite', () => {
     expect(repos.hebrew.unmark('bank-atm')).toEqual(first);
     expect(repos.hebrew.unmark('bank-atm')).toBeUndefined();
     expect(repos.hebrew.list()).toEqual([later]);
+  });
+
+  it('gets, lists, and upserts Hebrew progress', () => {
+    const state = { box: 1, dueDate: '2027-03-11', correct: 1, wrong: 0, lastReviewedAt: '2027-03-10' };
+    expect(repos.progress.get('chat-shalom')).toBeUndefined();
+    const created = repos.progress.upsert('chat-shalom', state);
+    expect(created).toEqual({ itemId: 'chat-shalom', ...state });
+    repos.progress.upsert('bank-atm', { ...state, box: 0 });
+    const updated = repos.progress.upsert('chat-shalom', { ...state, box: 2, dueDate: '2027-03-14', correct: 2 });
+    expect(updated).toEqual({ itemId: 'chat-shalom', ...state, box: 2, dueDate: '2027-03-14', correct: 2 });
+    expect(repos.progress.get('chat-shalom')).toEqual(updated);
+    expect(repos.progress.list().map((row) => row.itemId)).toEqual(['bank-atm', 'chat-shalom']);
+  });
+
+  it('increments daily Hebrew activity and lists it by range', () => {
+    expect(repos.progress.recordActivity('2027-03-10', { reviews: 1, correct: 1 })).toEqual({
+      date: '2027-03-10', reviews: 1, correct: 1, typingChars: 0, typingMs: 0, typingErrors: 0,
+    });
+    expect(repos.progress.recordActivity('2027-03-10', { reviews: 2, typingChars: 40, typingMs: 9000, typingErrors: 3 }))
+      .toEqual({ date: '2027-03-10', reviews: 3, correct: 1, typingChars: 40, typingMs: 9000, typingErrors: 3 });
+    repos.progress.recordActivity('2027-03-08', { reviews: 5 });
+    repos.progress.recordActivity('2027-03-12', { typingChars: 10 });
+    expect(repos.progress.listActivity().map((row) => row.date)).toEqual(['2027-03-08', '2027-03-10', '2027-03-12']);
+    expect(repos.progress.listActivity({ from: '2027-03-09', to: '2027-03-12' }).map((row) => row.date))
+      .toEqual(['2027-03-10', '2027-03-12']);
+    expect(repos.progress.listActivity({ to: '2027-03-09' }).map((row) => row.date)).toEqual(['2027-03-08']);
+  });
+
+  it('seeds legacy learned phrases as learned progress, idempotently', () => {
+    expect(repos.progress.seedFromLearned('2027-03-10')).toBe(0);
+    repos.hebrew.markLearned('chat-shalom', new Date('2027-03-02T09:00:00Z'));
+    repos.hebrew.markLearned('bank-atm', new Date('2027-03-01T09:00:00Z'));
+    repos.progress.upsert('bank-atm', { box: 0, dueDate: '2027-03-10', correct: 0, wrong: 1, lastReviewedAt: '2027-03-09' });
+    expect(repos.progress.seedFromLearned('2027-03-10')).toBe(1);
+    expect(repos.progress.get('chat-shalom')).toEqual({
+      itemId: 'chat-shalom', box: 3, dueDate: '2027-03-17', correct: 0, wrong: 0, lastReviewedAt: '2027-03-02',
+    });
+    expect(repos.progress.get('bank-atm')?.box).toBe(0);
+    expect(repos.progress.seedFromLearned('2027-03-11')).toBe(0);
+    expect(repos.progress.list()).toHaveLength(2);
+    expect(repos.hebrew.list()).toHaveLength(2);
   });
 
   it('seeds adventures only when empty', () => {

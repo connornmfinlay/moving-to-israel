@@ -9,3 +9,4 @@ export * from './places';
 export * from './journal';
 export * from './hebrew';
 export * from './adventures';
+export * from './hebrewProgress';
