@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { isCalendarDate } from '../logic/dates';
 import type { GeneratedTask } from '../plan/generate';
-import { type Answers, QUESTIONS } from '../onboarding/questions';
+import { type Answers, visibleQuestions, withoutHidden } from '../onboarding/questions';
 
 export type SettingsForm = Answers & { name: string };
 
@@ -47,7 +47,7 @@ export function Settings({ initial, onSave, onAddTasks }: Props) {
     setSaving(true);
     try {
       const offered = await onSave({
-        ...form,
+        ...withoutHidden(form),
         name: form.name.trim(),
         moveDate,
         movingFrom: trimmed(form.movingFrom),
@@ -100,7 +100,7 @@ export function Settings({ initial, onSave, onAddTasks }: Props) {
           />
         </View>
       ))}
-      {QUESTIONS.map((question) =>
+      {visibleQuestions(form).map((question) =>
         question.kind === 'choice' ? (
           <View key={question.key} style={{ gap: 4 }}>
             <Text>{question.prompt}</Text>

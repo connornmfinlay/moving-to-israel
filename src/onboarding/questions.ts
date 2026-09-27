@@ -1,3 +1,5 @@
+import type { CurrentHome, HebrewLevel, Household, JobStatus, Occupation, PartnerStatus } from '../db/profileOptions';
+import { hasPartner } from '../db/profileOptions';
 import type { NewProfile, Profile } from '../db/repos/profile';
 import { isCalendarDate } from '../logic/dates';
 
@@ -6,23 +8,34 @@ export type Answers = {
   moveDate?: string;
   movingFrom?: string;
   destinationCity?: string;
-  occupation?: 'work' | 'study' | 'neither';
+  occupation?: Occupation;
+  jobStatus?: JobStatus;
   makingAliyah?: boolean;
   hasPets?: boolean;
   shipping?: boolean;
-  household?: 'alone' | 'family';
+  household?: Household;
+  partnerStatus?: PartnerStatus;
+  currentHome?: CurrentHome;
+  hebrewLevel?: HebrewLevel;
+  willDrive?: boolean;
 };
+
+type ChoiceKey =
+  | 'occupation' | 'jobStatus' | 'makingAliyah' | 'hasPets' | 'shipping' | 'household' | 'partnerStatus'
+  | 'currentHome' | 'hebrewLevel' | 'willDrive';
 
 export type QuestionKey = keyof Answers;
 
 type Option<K extends QuestionKey> = { label: string; value: NonNullable<Answers[K]> };
 
-export type Question =
+/** `showIf` hides a follow-up question unless earlier answers call for it. */
+type Visibility = { showIf?: (answers: Answers) => boolean };
+
+export type Question = Visibility & (
   | { key: 'moveDate'; prompt: string; kind: 'date'; required: true }
   | { key: 'name' | 'movingFrom' | 'destinationCity'; prompt: string; kind: 'text'; required: false }
-  | { [K in QuestionKey]: { key: K; prompt: string; kind: 'choice'; required: false; options: Option<K>[] } }[
-      'occupation' | 'makingAliyah' | 'hasPets' | 'shipping' | 'household'
-    ];
+  | { [K in QuestionKey]: { key: K; prompt: string; kind: 'choice'; required: false; options: Option<K>[] } }[ChoiceKey]
+);
 
 const yesNo = [
   { label: 'Yes', value: true },
@@ -42,17 +55,70 @@ export const QUESTIONS: Question[] = [
       { label: 'Neither', value: 'neither' },
     ],
   },
+  {
+    key: 'jobStatus', prompt: "What's your job situation?", kind: 'choice', required: false,
+    showIf: (answers) => answers.occupation === 'work',
+    options: [
+      { label: 'I have a job offer in Israel', value: 'job-offer' },
+      { label: 'Working remotely', value: 'remote' },
+      { label: 'Looking for work', value: 'looking' },
+    ],
+  },
   { key: 'makingAliyah', prompt: 'Are you making aliyah?', kind: 'choice', required: false, options: yesNo },
   { key: 'hasPets', prompt: 'Are you bringing pets?', kind: 'choice', required: false, options: yesNo },
   { key: 'shipping', prompt: 'Are you shipping belongings?', kind: 'choice', required: false, options: yesNo },
   {
-    key: 'household', prompt: 'Are you moving alone or with family?', kind: 'choice', required: false,
+    key: 'household', prompt: 'Who is moving with you?', kind: 'choice', required: false,
     options: [
       { label: 'Alone', value: 'alone' },
-      { label: 'With family', value: 'family' },
+      { label: 'With a partner', value: 'partner' },
+      { label: 'With a partner and children', value: 'partner-kids' },
+      { label: 'With children', value: 'kids' },
     ],
   },
+  {
+    key: 'partnerStatus', prompt: "What's your partner's status?", kind: 'choice', required: false,
+    showIf: (answers) => hasPartner(answers.household),
+    options: [
+      { label: 'Moving with me / also making aliyah', value: 'also-aliyah' },
+      { label: 'Israeli citizen', value: 'israeli' },
+      { label: 'Not eligible for aliyah (needs a visa)', value: 'needs-visa' },
+    ],
+  },
+  {
+    key: 'currentHome', prompt: 'What about your current home?', kind: 'choice', required: false,
+    options: [
+      { label: 'I rent', value: 'rent' },
+      { label: 'I own it', value: 'own' },
+      { label: 'I live with family', value: 'family-home' },
+    ],
+  },
+  {
+    key: 'hebrewLevel', prompt: "What's your Hebrew level?", kind: 'choice', required: false,
+    options: [
+      { label: 'None', value: 'none' },
+      { label: 'Basic', value: 'basic' },
+      { label: 'Conversational', value: 'conversational' },
+    ],
+  },
+  { key: 'willDrive', prompt: 'Will you drive in Israel?', kind: 'choice', required: false, options: yesNo },
 ];
+
+export function isVisible(question: Question, answers: Answers): boolean {
+  return question.showIf ? question.showIf(answers) : true;
+}
+
+/** The questions to ask given the answers so far; follow-ups only appear after the question they depend on. */
+export function visibleQuestions(answers: Answers): Question[] {
+  return QUESTIONS.filter((q) => isVisible(q, answers));
+}
+
+/** Drops answers to questions that are hidden, e.g. partner status after switching to "Alone". */
+export function withoutHidden<T extends Answers>(answers: T): T {
+  const result = { ...answers };
+  for (const q of QUESTIONS) if (!isVisible(q, answers)) delete result[q.key];
+  return result;
+}
 
 // Returns an error message, or null when the answer is acceptable.
 export function validateAnswer(question: Question, answers: Answers): string | null {
@@ -64,9 +130,11 @@ export function validateAnswer(question: Question, answers: Answers): string | n
   return null;
 }
 
+/** `index` is into visibleQuestions(answers). */
 export function firstInvalid(answers: Answers): { index: number; error: string } | null {
-  for (let index = 0; index < QUESTIONS.length; index++) {
-    const error = validateAnswer(QUESTIONS[index], answers);
+  const questions = visibleQuestions(answers);
+  for (let index = 0; index < questions.length; index++) {
+    const error = validateAnswer(questions[index], answers);
     if (error) return { index, error };
   }
   return null;
@@ -77,7 +145,8 @@ function text(value: string | undefined): string | null {
   return trimmed ? trimmed : null;
 }
 
-export function toProfile(answers: Answers): NewProfile {
+export function toProfile(all: Answers): NewProfile {
+  const answers = withoutHidden(all);
   return {
     name: text(answers.name) ?? '',
     moveDate: answers.moveDate?.trim() ?? null,
@@ -88,6 +157,11 @@ export function toProfile(answers: Answers): NewProfile {
     hasPets: answers.hasPets ?? null,
     shipping: answers.shipping ?? null,
     household: answers.household ?? null,
+    partnerStatus: answers.partnerStatus ?? null,
+    currentHome: answers.currentHome ?? null,
+    jobStatus: answers.jobStatus ?? null,
+    hebrewLevel: answers.hebrewLevel ?? null,
+    willDrive: answers.willDrive ?? null,
   };
 }
 

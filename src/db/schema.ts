@@ -1,5 +1,6 @@
 import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { PlaceCategory } from './placeCategories';
+import type { CurrentHome, HebrewLevel, Household, JobStatus, Occupation, PartnerStatus } from './profileOptions';
 
 // Calendar dates use YYYY-MM-DD; reminder timestamps use UTC ISO 8601 strings.
 export const profile = sqliteTable('profile', {
@@ -8,11 +9,16 @@ export const profile = sqliteTable('profile', {
   moveDate: text('move_date'),
   movingFrom: text('moving_from'),
   destinationCity: text('destination_city'),
-  occupation: text('occupation').$type<'work' | 'study' | 'neither'>(),
+  occupation: text('occupation').$type<Occupation>(),
   makingAliyah: integer('making_aliyah', { mode: 'boolean' }),
   hasPets: integer('has_pets', { mode: 'boolean' }),
   shipping: integer('shipping', { mode: 'boolean' }),
-  household: text('household').$type<'alone' | 'family'>(),
+  household: text('household').$type<Household>(),
+  partnerStatus: text('partner_status').$type<PartnerStatus>(),
+  currentHome: text('current_home').$type<CurrentHome>(),
+  jobStatus: text('job_status').$type<JobStatus>(),
+  hebrewLevel: text('hebrew_level').$type<HebrewLevel>(),
+  willDrive: integer('will_drive', { mode: 'boolean' }),
   budgetTarget: integer('budget_target'),
   // Ids of the scheduled milestone notifications, so a move-date change can cancel them.
   milestoneNotificationIds: text('milestone_notification_ids', { mode: 'json' }).$type<string[]>().notNull().default([]),

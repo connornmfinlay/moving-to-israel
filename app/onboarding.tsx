@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Button, Text, TextInput, View } from 'react-native';
 import { getDatabase } from '../src/db/client';
 import { createProfileRepository } from '../src/db/repos';
-import { type Answers, QUESTIONS, validateAnswer } from '../src/onboarding/questions';
+import { type Answers, validateAnswer, visibleQuestions } from '../src/onboarding/questions';
 import { reminders } from '../src/notifications';
 import { saveOnboarding, syncMilestones } from '../src/plan/persist';
 
@@ -13,8 +13,10 @@ export default function Onboarding() {
   const [answers, setAnswers] = useState<Answers>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const question = QUESTIONS[step];
-  const isLast = step === QUESTIONS.length - 1;
+  // Follow-ups appear right after the question they depend on, so earlier steps keep their index.
+  const questions = visibleQuestions(answers);
+  const question = questions[step];
+  const isLast = step === questions.length - 1;
 
   function answer(values: Answers) {
     setAnswers((current) => ({ ...current, ...values }));
@@ -41,7 +43,7 @@ export default function Onboarding() {
 
   return (
     <View style={{ flex: 1, padding: 24, gap: 12 }}>
-      <Text>{`Question ${step + 1} of ${QUESTIONS.length}`}</Text>
+      <Text>{`Question ${step + 1} of ${questions.length}`}</Text>
       <Text style={{ fontSize: 18 }}>{question.prompt}</Text>
       {question.kind === 'choice' ? (
         question.options.map((option) => (

@@ -1,5 +1,5 @@
 # Richer onboarding questions: partner, home, job, Hebrew, driving
-Status: todo
+Status: done
 
 ## Goal
 The user wants more onboarding options, e.g. moving with a partner. Add questions that change the generated plan.
@@ -26,3 +26,5 @@ The user wants more onboarding options, e.g. moving with a partner. Add question
 
 ## Out of scope
 - Visual restyle (tasks 050-055), adding tasks to an existing plan on settings change (task 057)
+
+- NOTE: Legacy household 'family' shows no selected option in Settings (no longer offered); it still generates children tasks until the user picks a new value.

@@ -90,6 +90,25 @@ describe('Settings screen', () => {
     expect(screen.getByText('Saved')).toBeTruthy();
   });
 
+  it('shows the partner follow-up only with a partner, and drops it when hidden', async () => {
+    const onSave = jest.fn();
+    await render(<Settings initial={{ ...initial, household: 'alone' }} onSave={onSave} />);
+    const partnerOption = "What's your partner's status? Israeli citizen";
+    expect(screen.queryByLabelText(partnerOption)).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Who is moving with you? With a partner'));
+    await fireEvent.press(screen.getByLabelText(partnerOption));
+    await fireEvent.press(screen.getByLabelText('Will you drive in Israel? Yes'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).toHaveBeenLastCalledWith(
+      expect.objectContaining({ household: 'partner', partnerStatus: 'israeli', willDrive: true }),
+    );
+    await fireEvent.press(screen.getByLabelText('Who is moving with you? With children'));
+    expect(screen.queryByLabelText(partnerOption)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave.mock.lastCall[0]).toMatchObject({ household: 'kids' });
+    expect(onSave.mock.lastCall[0].partnerStatus).toBeUndefined();
+  });
+
   const offer = generatePlan({ moveDate: '2026-12-01', destinationCity: 'Haifa', hasPets: true }).slice(0, 3);
 
   it('offers new plan tasks after saving and adds only the selected ones', async () => {
