@@ -3,6 +3,9 @@ import { Pressable, Text, View } from 'react-native';
 import { Icon, type IconName } from './Icon';
 import { colors, radii, spacing, typography } from './theme';
 
+/** Diameter of the leading icon badge; use it to inset dividers under the row text. */
+export const LIST_ROW_ICON_SIZE = 36;
+
 export function ListRow({
   title,
   subtitle,
@@ -13,6 +16,7 @@ export function ListRow({
   accessory,
   onPress,
   accessibilityLabel,
+  accessibilityRole = 'button',
 }: {
   title: string;
   subtitle?: string;
@@ -23,14 +27,15 @@ export function ListRow({
   accessory?: ReactNode;
   onPress?: () => void;
   accessibilityLabel?: string;
+  accessibilityRole?: 'button' | 'link';
 }) {
   const content = (
     <>
       {icon ? (
         <View
           style={{
-            width: 36,
-            height: 36,
+            width: LIST_ROW_ICON_SIZE,
+            height: LIST_ROW_ICON_SIZE,
             borderRadius: radii.pill,
             backgroundColor: iconBackground,
             alignItems: 'center',
@@ -53,7 +58,7 @@ export function ListRow({
   if (!onPress) return <View style={style}>{content}</View>;
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel ?? title}
       onPress={onPress}
       style={({ pressed }) => [style, pressed && { opacity: 0.6 }]}

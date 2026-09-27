@@ -18,7 +18,7 @@ export { Checkbox } from './Checkbox';
 export { Chip } from './Chip';
 export { EmptyState } from './EmptyState';
 export { Icon, type IconName } from './Icon';
-export { ListRow } from './ListRow';
+export { LIST_ROW_ICON_SIZE, ListRow } from './ListRow';
 export { Screen } from './Screen';
 export { SectionHeader } from './SectionHeader';
 export { TextField } from './TextField';

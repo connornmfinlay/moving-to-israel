@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Button, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 import { isCalendarDate } from '../logic/dates';
 import type { GeneratedTask } from '../plan/generate';
 import { type Answers, visibleQuestions, withoutHidden } from '../onboarding/questions';
+import { Button, Card, Chip, colors, Screen, SectionHeader, spacing, TextField, typography } from '../ui';
 
 export type SettingsForm = Answers & { name: string };
 
@@ -86,63 +87,73 @@ export function Settings({ initial, onSave, onAddTasks }: Props) {
     }
   }
 
+  function renderTextField({ key, label }: (typeof textFields)[number]) {
+    return (
+      <TextField
+        key={key}
+        label={label}
+        accessibilityLabel={label}
+        value={form[key] ?? ''}
+        onChangeText={(value) => change({ [key]: value })}
+        placeholder={key === 'moveDate' ? 'YYYY-MM-DD' : undefined}
+      />
+    );
+  }
+
   return (
-    <ScrollView contentContainerStyle={{ padding: 24, gap: 12 }}>
-      {textFields.map(({ key, label }) => (
-        <View key={key} style={{ gap: 4 }}>
-          <Text>{label}</Text>
-          <TextInput
-            accessibilityLabel={label}
-            value={form[key] ?? ''}
-            onChangeText={(value) => change({ [key]: value })}
-            placeholder={key === 'moveDate' ? 'YYYY-MM-DD' : undefined}
-            style={{ borderWidth: 1, padding: 8 }}
-          />
-        </View>
-      ))}
-      {visibleQuestions(form).map((question) =>
-        question.kind === 'choice' ? (
-          <View key={question.key} style={{ gap: 4 }}>
-            <Text>{question.prompt}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {question.options.map((option) => {
-                const selected = form[question.key] === option.value;
-                return (
-                  <Button
+    <Screen>
+      <SectionHeader title="Profile" />
+      <Card style={{ gap: spacing.md }}>{textFields.filter(({ key }) => key === 'name').map(renderTextField)}</Card>
+      <SectionHeader title="Move" />
+      <Card style={{ gap: spacing.md }}>{textFields.filter(({ key }) => key !== 'name').map(renderTextField)}</Card>
+      <SectionHeader title="Circumstances" />
+      <Card style={{ gap: spacing.lg }}>
+        {visibleQuestions(form).map((question) =>
+          question.kind === 'choice' ? (
+            <View key={question.key} style={{ gap: spacing.xs }}>
+              <Text style={typography.headline}>{question.prompt}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+                {question.options.map((option) => (
+                  <Chip
                     key={option.label}
-                    title={`${selected ? '* ' : ''}${option.label}`}
+                    label={option.label}
                     accessibilityLabel={`${question.prompt} ${option.label}`}
-                    accessibilityState={{ selected }}
+                    selected={form[question.key] === option.value}
                     onPress={() => change({ [question.key]: option.value })}
                   />
-                );
-              })}
+                ))}
+              </View>
             </View>
-          </View>
-        ) : null,
-      )}
-      {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
-      {status ? <Text style={{ color: '#16a34a' }}>{status}</Text> : null}
-      <Button title="Save" onPress={save} disabled={saving} />
+          ) : null,
+        )}
+      </Card>
+      {error ? <Text style={{ ...typography.callout, color: colors.danger }}>{error}</Text> : null}
+      {status ? <Text style={{ ...typography.callout, color: colors.success }}>{status}</Text> : null}
+      <Button title="Save" onPress={save} loading={saving} size="lg" />
       {offer.length > 0 ? (
-        <View style={{ gap: 8, borderWidth: 1, padding: 12 }}>
-          <Text>{`${offer.length} new task${offer.length === 1 ? '' : 's'} match${offer.length === 1 ? 'es' : ''} your answers`}</Text>
+        <Card style={{ gap: spacing.sm, borderWidth: 1, borderColor: colors.primaryTint }}>
+          <Text style={typography.headline}>{`${offer.length} new task${offer.length === 1 ? '' : 's'} match${offer.length === 1 ? 'es' : ''} your answers`}</Text>
           {offer.map((task) => (
-            <View key={task.templateId} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View key={task.templateId} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+              <Text style={{ ...typography.body, flex: 1 }}>{task.title}</Text>
               <Switch
                 accessibilityLabel={`Include ${task.title}`}
                 value={!excluded.has(task.templateId)}
                 onValueChange={() => toggle(task.templateId)}
+                trackColor={{ true: colors.primary, false: colors.border }}
               />
-              <Text style={{ flex: 1 }}>{task.title}</Text>
             </View>
           ))}
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button title="Add selected" onPress={addSelected} disabled={saving} />
-            <Button title="Not now" onPress={() => setOffer([])} disabled={saving} />
+          <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+            <View style={{ flex: 1 }}>
+              <Button title="Add selected" onPress={addSelected} disabled={saving} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button title="Not now" onPress={() => setOffer([])} disabled={saving} variant="secondary" />
+            </View>
           </View>
-        </View>
+        </Card>
       ) : null}
-    </ScrollView>
+    </Screen>
   );
 }

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { AskChip } from './AskChip';
 import { BUDGET_CATEGORIES, budgetTotals, targetStatus, totalsByCategory } from '../logic/budget';
+import { Badge, Button, Card, Chip, colors, EmptyState, Icon, type IconName, Screen, SectionHeader, spacing, TextField, typography } from '../ui';
 
 export type BudgetCategory = (typeof BUDGET_CATEGORIES)[number];
 export type BudgetRow = { id: number; title: string; category: string; estimate: number; spent: number };
@@ -31,39 +32,24 @@ const label = (s: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-const inputStyle = { borderWidth: 1, borderColor: '#d1d5db', borderRadius: 6, padding: 8 } as const;
+const CATEGORY_ICONS: Record<BudgetCategory, IconName> = {
+  flights: 'airplane-outline',
+  deposits: 'key-outline',
+  rent: 'home-outline',
+  shipping: 'cube-outline',
+  'temporary-accommodation': 'bed-outline',
+  furniture: 'easel-outline',
+  'living-costs': 'cart-outline',
+  other: 'ellipsis-horizontal-circle-outline',
+};
 
-function Button({ text, onPress, name }: { text: string; onPress: () => void; name?: string }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={name ?? text} onPress={onPress} hitSlop={6}>
-      <Text style={{ fontWeight: '600', color: '#2563eb' }}>{text}</Text>
-    </Pressable>
-  );
-}
+const categoryIcon = (category: string): IconName => CATEGORY_ICONS[category as BudgetCategory] ?? 'pricetag-outline';
 
-function Chip({ text, selected, onPress }: { text: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={{
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: '#9ca3af',
-        backgroundColor: selected ? '#dbeafe' : undefined,
-      }}
-    >
-      <Text>{text}</Text>
-    </Pressable>
-  );
-}
+const divider = { height: 1, backgroundColor: colors.hairline } as const;
 
 function ErrorText({ message }: { message: string | null }) {
   return message ? (
-    <Text accessibilityRole="alert" style={{ color: '#dc2626' }}>
+    <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.danger }}>
       {message}
     </Text>
   ) : null;
@@ -94,39 +80,45 @@ function ItemRow({ item, onUpdate, onDelete }: { item: BudgetRow } & Pick<Props,
   };
 
   return (
-    <View testID={`budget-${item.id}`} style={{ gap: 4 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <Text>{item.title}</Text>
+    <View testID={`budget-${item.id}`} style={{ gap: spacing.xs, paddingVertical: spacing.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={typography.body}>{item.title}</Text>
           {!editing ? (
-            <Text style={{ color: '#6b7280', fontSize: 12 }}>
+            <Text style={typography.caption}>
               Estimate {item.estimate} · Spent {item.spent}
             </Text>
           ) : null}
         </View>
-        {!editing ? <Button text="Edit" name={`Edit ${item.title}`} onPress={startEdit} /> : null}
-        <Button text="Delete" name={`Delete ${item.title}`} onPress={() => onDelete(item.id)} />
+        {!editing ? <Button title="Edit" accessibilityLabel={`Edit ${item.title}`} onPress={startEdit} variant="ghost" size="sm" /> : null}
+        <Button title="Delete" accessibilityLabel={`Delete ${item.title}`} onPress={() => onDelete(item.id)} variant="ghost" size="sm" icon="trash-outline" />
       </View>
       {editing ? (
-        <View style={{ gap: 6 }}>
-          <TextInput
-            accessibilityLabel={`Estimate for ${item.title}`}
-            keyboardType="number-pad"
-            value={estimate}
-            onChangeText={setEstimate}
-            style={inputStyle}
-          />
-          <TextInput
-            accessibilityLabel={`Spent for ${item.title}`}
-            keyboardType="number-pad"
-            value={spent}
-            onChangeText={setSpent}
-            style={inputStyle}
-          />
+        <View style={{ gap: spacing.xs }}>
+          <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+            <View style={{ flex: 1 }}>
+              <TextField
+                label="Estimate"
+                accessibilityLabel={`Estimate for ${item.title}`}
+                keyboardType="number-pad"
+                value={estimate}
+                onChangeText={setEstimate}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <TextField
+                label="Spent"
+                accessibilityLabel={`Spent for ${item.title}`}
+                keyboardType="number-pad"
+                value={spent}
+                onChangeText={setSpent}
+              />
+            </View>
+          </View>
           <ErrorText message={error} />
-          <View style={{ flexDirection: 'row', gap: 16 }}>
-            <Button text="Save" name={`Save ${item.title}`} onPress={save} />
-            <Button text="Cancel" name={`Cancel editing ${item.title}`} onPress={() => setEditing(false)} />
+          <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+            <Button title="Save" accessibilityLabel={`Save ${item.title}`} onPress={save} size="sm" />
+            <Button title="Cancel" accessibilityLabel={`Cancel editing ${item.title}`} onPress={() => setEditing(false)} variant="secondary" size="sm" />
           </View>
         </View>
       ) : null}
@@ -182,74 +174,88 @@ export function Budget({ items, target, onSetTarget, onAdd, onUpdate, onDelete, 
   };
 
   return (
-    <ScrollView contentContainerStyle={{ gap: 16, padding: 24 }}>
-      <View style={{ gap: 6 }}>
-        <Text style={{ fontWeight: '600' }}>Target</Text>
-        <TextInput
-          accessibilityLabel="Budget target"
-          placeholder="No target"
-          keyboardType="number-pad"
-          value={targetText}
-          onChangeText={setTargetText}
-          onSubmitEditing={saveTarget}
-          style={inputStyle}
-        />
-        <ErrorText message={targetError} />
-        <Button text="Save target" onPress={saveTarget} />
-      </View>
-
-      <View testID="budget-totals" style={{ gap: 2 }}>
-        <Text>Spent: {totals.spent}</Text>
-        <Text>Estimated remaining: {totals.remaining}</Text>
-        {status ? (
-          <Text style={{ color: status.over ? '#dc2626' : '#16a34a' }}>
-            {status.over ? `Over by ${-status.headroom}` : `Headroom: ${status.headroom}`}
-          </Text>
-        ) : null}
-      </View>
+    <Screen>
+      <Card style={{ gap: spacing.md }}>
+        <View style={{ gap: spacing.xs }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xs }}>
+            <View style={{ flex: 1 }}>
+              <TextField
+                label="Target"
+                accessibilityLabel="Budget target"
+                placeholder="No target"
+                keyboardType="number-pad"
+                value={targetText}
+                onChangeText={setTargetText}
+                onSubmitEditing={saveTarget}
+              />
+            </View>
+            <Button title="Save target" onPress={saveTarget} variant="secondary" />
+          </View>
+          <ErrorText message={targetError} />
+        </View>
+        <View style={divider} />
+        <View testID="budget-totals" style={{ gap: spacing.xxs }}>
+          <Text style={typography.title}>Spent: {totals.spent}</Text>
+          <Text style={typography.callout}>Estimated remaining: {totals.remaining}</Text>
+          {status ? (
+            <View style={{ flexDirection: 'row', marginTop: spacing.xxs }}>
+              <Badge
+                tone={status.over ? 'danger' : 'success'}
+                label={status.over ? `Over by ${-status.headroom}` : `Headroom: ${status.headroom}`}
+              />
+            </View>
+          ) : null}
+        </View>
+      </Card>
       {onAsk ? <AskChip label="What costs am I missing?" question="What moving costs am I missing?" onAsk={onAsk} /> : null}
 
-      <View style={{ gap: 6 }}>
-        <Text style={{ fontWeight: '600' }}>Add item</Text>
-        <TextInput accessibilityLabel="Item title" placeholder="e.g. One-way flight" value={title} onChangeText={setTitle} style={inputStyle} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+      <SectionHeader title="Add item" />
+      <Card style={{ gap: spacing.sm }}>
+        <TextField label="Title" accessibilityLabel="Item title" placeholder="e.g. One-way flight" value={title} onChangeText={setTitle} />
+        <Text style={typography.overline}>Category</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
           {BUDGET_CATEGORIES.map((c) => (
-            <Chip key={c} text={label(c)} selected={category === c} onPress={() => setCategory(c)} />
+            <Chip key={c} label={label(c)} selected={category === c} onPress={() => setCategory(c)} />
           ))}
         </View>
-        <TextInput
-          accessibilityLabel="Estimate"
-          placeholder="Estimate"
-          keyboardType="number-pad"
-          value={estimate}
-          onChangeText={setEstimate}
-          style={inputStyle}
-        />
-        <TextInput
-          accessibilityLabel="Spent"
-          placeholder="Spent so far"
-          keyboardType="number-pad"
-          value={spent}
-          onChangeText={setSpent}
-          style={inputStyle}
-        />
+        <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+          <View style={{ flex: 1 }}>
+            <TextField label="Estimate" accessibilityLabel="Estimate" placeholder="0" keyboardType="number-pad" value={estimate} onChangeText={setEstimate} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <TextField label="Spent" accessibilityLabel="Spent" placeholder="Spent so far" keyboardType="number-pad" value={spent} onChangeText={setSpent} />
+          </View>
+        </View>
         <ErrorText message={addError} />
-        <Button text="Add item" onPress={add} />
-      </View>
+        <Button title="Add item" onPress={add} icon="add" />
+      </Card>
 
-      {items.length === 0 ? <Text style={{ color: '#6b7280' }}>No budget items yet</Text> : null}
+      {items.length === 0 ? (
+        <Card>
+          <EmptyState icon="wallet-outline" title="No budget items yet" message="Add flights, deposits and other moving costs to track them here." />
+        </Card>
+      ) : null}
       {groups.map((group) => (
-        <View key={group.category} testID={`budget-category-${group.category}`} style={{ gap: 8 }}>
-          <Text style={{ fontWeight: '600' }}>
-            {label(group.category)} · spent {group.spent} · remaining {group.remaining}
-          </Text>
-          {items
-            .filter((item) => item.category === group.category)
-            .map((item) => (
-              <ItemRow key={item.id} item={item} onUpdate={onUpdate} onDelete={onDelete} />
-            ))}
+        <View key={group.category} testID={`budget-category-${group.category}`} style={{ gap: spacing.xs }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+            <Icon name={categoryIcon(group.category)} size={18} color={colors.primary} />
+            <Text style={{ ...typography.headline, flex: 1 }}>{label(group.category)}</Text>
+            <Text style={typography.caption}>
+              spent {group.spent} · remaining {group.remaining}
+            </Text>
+          </View>
+          <Card style={{ paddingVertical: 0 }}>
+            {items
+              .filter((item) => item.category === group.category)
+              .map((item, index) => (
+                <View key={item.id}>
+                  {index > 0 ? <View style={divider} /> : null}
+                  <ItemRow item={item} onUpdate={onUpdate} onDelete={onDelete} />
+                </View>
+              ))}
+          </Card>
         </View>
       ))}
-    </ScrollView>
+    </Screen>
   );
 }
