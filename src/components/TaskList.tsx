@@ -1,4 +1,5 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { AskChip } from './AskChip';
 import { daysUntil } from '../logic/dates';
 import { type ProgressTask, percentReady } from '../logic/progress';
 import { CATEGORIES } from '../plan/templates';
@@ -10,6 +11,7 @@ type Props = {
   tasks: readonly TaskListTask[];
   onToggleDone: (id: number) => void;
   onOpenTask: (id: number) => void;
+  onAsk?: (question: string) => void;
   now?: Date;
 };
 
@@ -69,7 +71,7 @@ function TaskListRow({ task, onToggleDone, onOpenTask, now }: {
 }
 
 /** All tasks grouped into category sections, with a done toggle per task and the overall % ready. */
-export function TaskList({ tasks, onToggleDone, onOpenTask, now = new Date() }: Props) {
+export function TaskList({ tasks, onToggleDone, onOpenTask, onAsk, now = new Date() }: Props) {
   return (
     <ScrollView contentContainerStyle={{ gap: 24, padding: 24 }}>
       <Text style={{ fontSize: 16, fontWeight: '600' }}>{`${percentReady(tasks)}% ready`}</Text>
@@ -82,6 +84,13 @@ export function TaskList({ tasks, onToggleDone, onOpenTask, now = new Date() }: 
           {group.map((task) => (
             <TaskListRow key={task.id} task={task} onToggleDone={onToggleDone} onOpenTask={onOpenTask} now={now} />
           ))}
+          {onAsk ? (
+            <AskChip
+              label={`Ask about ${categoryLabel(category)}`}
+              question={`What should I know about the ${categoryLabel(category).toLowerCase()} part of my move?`}
+              onAsk={onAsk}
+            />
+          ) : null}
         </View>
       ))}
     </ScrollView>

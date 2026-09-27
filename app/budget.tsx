@@ -1,10 +1,12 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { askHref } from '../src/components/AskChip';
 import { Budget } from '../src/components/Budget';
 import { getDatabase } from '../src/db/client';
 import { type BudgetItem, createBudgetItemRepository, createProfileRepository, type Db } from '../src/db/repos';
 
 export default function BudgetScreen() {
+  const router = useRouter();
   const [items, setItems] = useState<BudgetItem[]>([]);
   const [target, setTarget] = useState<number | null>(null);
 
@@ -53,6 +55,7 @@ export default function BudgetScreen() {
       onAdd={(item) => mutate('add budget item', (db) => createBudgetItemRepository(db).create(item))}
       onUpdate={(id, amounts) => mutate('update budget item', (db) => createBudgetItemRepository(db).update(id, amounts))}
       onDelete={(id) => mutate('delete budget item', (db) => createBudgetItemRepository(db).delete(id))}
+      onAsk={(q) => router.push(askHref(q))}
     />
   );
 }

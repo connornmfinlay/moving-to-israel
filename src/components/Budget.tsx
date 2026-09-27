@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { AskChip } from './AskChip';
 import { BUDGET_CATEGORIES, budgetTotals, targetStatus, totalsByCategory } from '../logic/budget';
 
 export type BudgetCategory = (typeof BUDGET_CATEGORIES)[number];
@@ -13,6 +14,7 @@ type Props = {
   onAdd: (item: { title: string; category: BudgetCategory } & Amounts) => void;
   onUpdate: (id: number, amounts: Amounts) => void;
   onDelete: (id: number) => void;
+  onAsk?: (question: string) => void;
 };
 
 const AMOUNT_ERROR = 'Amounts must be whole numbers of 0 or more';
@@ -133,7 +135,7 @@ function ItemRow({ item, onUpdate, onDelete }: { item: BudgetRow } & Pick<Props,
 }
 
 /** Move budget: target, totals against it, and items grouped by category with add/edit/delete. */
-export function Budget({ items, target, onSetTarget, onAdd, onUpdate, onDelete }: Props) {
+export function Budget({ items, target, onSetTarget, onAdd, onUpdate, onDelete, onAsk }: Props) {
   const [targetText, setTargetText] = useState(target === null ? '' : String(target));
   const [targetError, setTargetError] = useState<string | null>(null);
   const [title, setTitle] = useState('');
@@ -205,6 +207,7 @@ export function Budget({ items, target, onSetTarget, onAdd, onUpdate, onDelete }
           </Text>
         ) : null}
       </View>
+      {onAsk ? <AskChip label="What costs am I missing?" question="What moving costs am I missing?" onAsk={onAsk} /> : null}
 
       <View style={{ gap: 6 }}>
         <Text style={{ fontWeight: '600' }}>Add item</Text>

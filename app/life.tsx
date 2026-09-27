@@ -1,11 +1,13 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { askHref } from '../src/components/AskChip';
 import { LifeList, type LifeCategory } from '../src/components/LifeList';
 import { getDatabase } from '../src/db/client';
 import { type BucketItem, createBucketItemRepository } from '../src/db/repos';
 import { attachPhoto, deletePhoto } from '../src/photos';
 
 export default function Life() {
+  const router = useRouter();
   const [items, setItems] = useState<BucketItem[]>([]);
 
   useFocusEffect(
@@ -71,6 +73,7 @@ export default function Life() {
       onToggleDone={toggleDone}
       onPickPhoto={pickPhoto}
       onRemovePhoto={removePhoto}
+      onAsk={(q) => router.push(askHref(q))}
     />
   );
 }

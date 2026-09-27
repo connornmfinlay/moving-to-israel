@@ -1,5 +1,5 @@
 # Weave assistant entry points into screens
-Status: todo
+Status: done
 
 ## Goal
 The assistant should be woven through the product, not a separate page.

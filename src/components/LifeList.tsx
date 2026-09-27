@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { AskChip } from './AskChip';
 import { PhotoControls, PhotoThumb } from './Photo';
 
 export const LIFE_CATEGORIES = [
@@ -23,6 +24,7 @@ type Props = {
   onToggleDone: (id: number) => void;
   onPickPhoto: (id: number) => void;
   onRemovePhoto: (id: number) => void;
+  onAsk?: (question: string) => void;
 };
 
 type ListMode = 'all' | 'excited';
@@ -50,7 +52,7 @@ function Chip({ text, selected, onPress }: { text: string; selected: boolean; on
 }
 
 /** "My new life" bucket list: add items by category, toggle done, and an "excited about" view of open items. */
-export function LifeList({ items, onAdd, onToggleDone, onPickPhoto, onRemovePhoto }: Props) {
+export function LifeList({ items, onAdd, onToggleDone, onPickPhoto, onRemovePhoto, onAsk }: Props) {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<LifeCategory>('places');
   const [view, setView] = useState<ListMode>('all');
@@ -70,6 +72,9 @@ export function LifeList({ items, onAdd, onToggleDone, onPickPhoto, onRemovePhot
         <Chip text="All" selected={view === 'all'} onPress={() => setView('all')} />
         <Chip text="Things I'm excited about" selected={view === 'excited'} onPress={() => setView('excited')} />
       </View>
+      {onAsk ? (
+        <AskChip label="Give me three fun things to plan" question="Give me three fun things to plan in Israel." onAsk={onAsk} />
+      ) : null}
 
       <TextInput
         accessibilityLabel="New item"

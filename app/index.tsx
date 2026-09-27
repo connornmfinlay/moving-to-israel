@@ -1,5 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { askHref } from '../src/components/AskChip';
 import { Dashboard } from '../src/components/Dashboard';
 import { getDatabase } from '../src/db/client';
 import {
@@ -51,6 +52,7 @@ export default function Home() {
       onOpenHebrew={() => router.push('/hebrew')}
       adventures={adventures}
       onOpenAdventures={() => router.push('/adventures')}
+      onAsk={(q) => router.push(askHref(q))}
     />
   );
 }

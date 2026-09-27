@@ -1,4 +1,5 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { AskChip } from './AskChip';
 import { daysUntil } from '../logic/dates';
 import { type Milestone, milestonesFor } from '../logic/milestones';
 import { type ProgressTask, nextUp, percentReady, tasksThisWeek } from '../logic/progress';
@@ -21,6 +22,7 @@ type Props = {
   onOpenTimeline?: () => void;
   phraseOfTheDay?: Phrase | null;
   onOpenHebrew?: () => void;
+  onAsk?: (question: string) => void;
   adventures?: readonly AdventureItem[];
   onOpenAdventures?: () => void;
   now?: Date;
@@ -136,7 +138,7 @@ function AdventureSection({ adventures, onOpenAdventures }: {
  */
 export function Dashboard({
   name, moveDate, tasks, onOpenTask, onOpenSettings, onOpenTimeline, phraseOfTheDay, onOpenHebrew,
-  adventures = [], onOpenAdventures, now = new Date(),
+  adventures = [], onOpenAdventures, onAsk, now = new Date(),
 }: Props) {
   const done = tasks.filter((task) => task.done).length;
   const firstName = name?.trim();
@@ -164,6 +166,9 @@ export function Dashboard({
       <Text style={{ color: '#6b7280' }}>
         {tasks.length === 0 ? 'No tasks yet' : `${done} of ${tasks.length} tasks done`}
       </Text>
+      {onAsk ? (
+        <AskChip label="Ask: What's left before I fly?" question="What's left before I fly?" onAsk={onAsk} />
+      ) : null}
       <MilestoneSection milestones={milestonesFor(moveDate, now)} />
       {onOpenTimeline ? (
         <Pressable accessibilityRole="link" onPress={onOpenTimeline}>
