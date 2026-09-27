@@ -1,5 +1,5 @@
 # Hebrew content expansion (phrases + vocabulary) and route folder
-Status: todo
+Status: done
 
 ## Goal
 The user wants the Hebrew section expanded a lot. Grow the content from ~70 phrases in 7 topics to a substantial beginner-to-lower-intermediate course, and prepare routes for sub-screens.
@@ -19,3 +19,5 @@ The user wants the Hebrew section expanded a lot. Grow the content from ~70 phra
 
 ## Out of scope
 - UI redesign of the Hebrew screen (task 062), alphabet (059), progress/SRS (060)
+
+- NOTE: Task categories home-admin, after-arrival, packing, travel have no pre-move Hebrew topic mapping yet; Hebrew.tsx topicLabel could use HEBREW_TOPIC_INFO labels (062).

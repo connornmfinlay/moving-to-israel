@@ -1,5 +1,14 @@
-// Short everyday Hebrew phrases, grouped by the phase of the move they help with.
+// Everyday Hebrew phrases and vocabulary, grouped by topic.
 // Ids are stable: learned progress is stored against them, so never rename or reuse one.
+import type { IconName } from '../ui/Icon';
+import { apartmentHunting, banking, bureaucracy, conversation, health, shopping, transport } from './topics/settling';
+import { familyAndPeople, feelings, greetingsBasics, numbers, smallTalk, timeAndDates, weather } from './topics/basics';
+import { cafe, directions, foodAndRestaurants, homeAndFurniture, phoneAndInternet, supermarket } from './topics/daily';
+import { emergencies, pharmacy, schoolAndGan, shabbatAndHolidays, verbsEveryday, workAndOffice } from './topics/life';
+import type { Phrase } from './types';
+
+export type { Phrase, PhraseForm } from './types';
+export { phraseKind } from './types';
 
 export const HEBREW_TOPICS = [
   'apartment-hunting',
@@ -9,98 +18,92 @@ export const HEBREW_TOPICS = [
   'transport',
   'health',
   'conversation',
+  'greetings-basics',
+  'numbers',
+  'time-and-dates',
+  'food-and-restaurants',
+  'cafe',
+  'supermarket',
+  'directions',
+  'work-and-office',
+  'phone-and-internet',
+  'pharmacy',
+  'emergencies',
+  'school-and-gan',
+  'family-and-people',
+  'small-talk',
+  'feelings',
+  'weather',
+  'shabbat-and-holidays',
+  'home-and-furniture',
+  'verbs-everyday',
 ] as const;
 
 export type HebrewTopic = (typeof HEBREW_TOPICS)[number];
 
-export interface Phrase {
-  id: string;
-  hebrew: string;
-  transliteration: string;
-  english: string;
+export type HebrewLevel = 'beginner' | 'intermediate';
+
+export interface HebrewTopicInfo {
+  label: string;
+  description: string;
+  icon: IconName;
+  level: HebrewLevel;
 }
 
+export const HEBREW_TOPIC_INFO: Record<HebrewTopic, HebrewTopicInfo> = {
+  'apartment-hunting': { label: 'Apartment hunting', description: 'Viewing, renting and asking about a flat', icon: 'key-outline', level: 'intermediate' },
+  banking: { label: 'Banking', description: 'Accounts, cards, transfers and fees', icon: 'card-outline', level: 'intermediate' },
+  bureaucracy: { label: 'Bureaucracy', description: 'Offices, forms and official documents', icon: 'document-text-outline', level: 'intermediate' },
+  shopping: { label: 'Shopping', description: 'Prices, paying and trying things on', icon: 'bag-handle-outline', level: 'beginner' },
+  transport: { label: 'Transport', description: 'Buses, trains, taxis and the Rav-Kav', icon: 'bus-outline', level: 'beginner' },
+  health: { label: 'Health', description: 'Health fund, doctors and symptoms', icon: 'medkit-outline', level: 'intermediate' },
+  conversation: { label: 'Conversation', description: 'Polite essentials for any chat', icon: 'chatbubbles-outline', level: 'beginner' },
+  'greetings-basics': { label: 'Greetings and basics', description: 'Hello, goodbye, yes, no and question words', icon: 'hand-left-outline', level: 'beginner' },
+  numbers: { label: 'Numbers', description: 'Counting, prices and phone numbers', icon: 'calculator-outline', level: 'beginner' },
+  'time-and-dates': { label: 'Time and dates', description: 'Days of the week, telling the time', icon: 'calendar-outline', level: 'beginner' },
+  'food-and-restaurants': { label: 'Food and restaurants', description: 'Ordering, dietary needs and the bill', icon: 'restaurant-outline', level: 'beginner' },
+  cafe: { label: 'Cafe', description: 'Ordering coffee the Israeli way', icon: 'cafe-outline', level: 'beginner' },
+  supermarket: { label: 'Supermarket', description: 'Groceries, the deli counter and the till', icon: 'cart-outline', level: 'beginner' },
+  directions: { label: 'Directions', description: 'Asking the way and understanding the answer', icon: 'compass-outline', level: 'beginner' },
+  'work-and-office': { label: 'Work and office', description: 'Jobs, meetings, salary and colleagues', icon: 'briefcase-outline', level: 'intermediate' },
+  'phone-and-internet': { label: 'Phone and internet', description: 'Calls, messages, SIMs and broken Wi-Fi', icon: 'phone-portrait-outline', level: 'intermediate' },
+  pharmacy: { label: 'Pharmacy', description: 'Medicines, symptoms and dosage', icon: 'bandage-outline', level: 'intermediate' },
+  emergencies: { label: 'Emergencies', description: 'Getting help fast, alerts and shelters', icon: 'warning-outline', level: 'beginner' },
+  'school-and-gan': { label: 'School and gan', description: 'Kindergarten, school and parents', icon: 'school-outline', level: 'intermediate' },
+  'family-and-people': { label: 'Family and people', description: 'Relatives, partners and friends', icon: 'people-outline', level: 'beginner' },
+  'small-talk': { label: 'Small talk', description: 'Getting to know people, and everyday slang', icon: 'chatbox-ellipses-outline', level: 'intermediate' },
+  feelings: { label: 'Feelings', description: 'How you feel, in both genders', icon: 'happy-outline', level: 'beginner' },
+  weather: { label: 'Weather', description: 'Heat, rain and the seasons', icon: 'partly-sunny-outline', level: 'beginner' },
+  'shabbat-and-holidays': { label: 'Shabbat and holidays', description: 'Greetings and words for the Jewish calendar', icon: 'flame-outline', level: 'beginner' },
+  'home-and-furniture': { label: 'Home and furniture', description: 'Rooms, furniture and household repairs', icon: 'home-outline', level: 'beginner' },
+  'verbs-everyday': { label: 'Everyday verbs', description: 'Core verbs in the present tense, male and female', icon: 'walk-outline', level: 'intermediate' },
+};
+
 export const PHRASES: Record<HebrewTopic, Phrase[]> = {
-  'apartment-hunting': [
-    { id: 'apt-for-rent', hebrew: 'דירה להשכרה', transliteration: 'dira lehaskara', english: 'Apartment for rent' },
-    { id: 'apt-rent-cost', hebrew: 'כמה שכר הדירה?', transliteration: 'kama schar hadira?', english: 'How much is the rent?' },
-    { id: 'apt-available', hebrew: 'הדירה עדיין פנויה?', transliteration: 'hadira adayin pnuya?', english: 'Is the apartment still available?' },
-    { id: 'apt-rooms', hebrew: 'כמה חדרים יש?', transliteration: 'kama chadarim yesh?', english: 'How many rooms are there?' },
-    { id: 'apt-viewing', hebrew: 'מתי אפשר לראות את הדירה?', transliteration: 'matai efshar lir\'ot et hadira?', english: 'When can I see the apartment?' },
-    { id: 'apt-move-in', hebrew: 'מתי אפשר להיכנס?', transliteration: 'matai efshar lehikanes?', english: 'When can I move in?' },
-    { id: 'apt-balcony', hebrew: 'יש מרפסת?', transliteration: 'yesh mirpeset?', english: 'Is there a balcony?' },
-    { id: 'apt-safe-room', hebrew: 'יש ממ"ד?', transliteration: 'yesh mamad?', english: 'Is there a safe room?' },
-    { id: 'apt-arnona', hebrew: 'כמה עולה הארנונה?', transliteration: 'kama ola ha\'arnona?', english: 'How much is the municipal tax (arnona)?' },
-    { id: 'apt-contract', hebrew: 'חוזה שכירות', transliteration: 'chozeh schirut', english: 'Rental contract' },
-    { id: 'apt-pets', hebrew: 'מותר חיות מחמד?', transliteration: 'mutar chayot machmad?', english: 'Are pets allowed?' },
-  ],
-  banking: [
-    { id: 'bank-open-account', hebrew: 'אפשר לפתוח חשבון?', transliteration: 'efshar liftoach cheshbon?', english: 'Can I open an account?' },
-    { id: 'bank-account-number', hebrew: 'מספר חשבון', transliteration: 'mispar cheshbon', english: 'Account number' },
-    { id: 'bank-branch', hebrew: 'סניף', transliteration: 'snif', english: 'Branch' },
-    { id: 'bank-credit-card', hebrew: 'כרטיס אשראי', transliteration: 'kartis ashrai', english: 'Credit card' },
-    { id: 'bank-transfer', hebrew: 'העברה בנקאית', transliteration: 'ha\'avara bankait', english: 'Bank transfer' },
-    { id: 'bank-atm', hebrew: 'כספומט', transliteration: 'kaspomat', english: 'ATM' },
-    { id: 'bank-fee', hebrew: 'מה העמלה?', transliteration: 'ma ha\'amla?', english: 'What is the fee?' },
-    { id: 'bank-balance', hebrew: 'יתרה', transliteration: 'yitra', english: 'Balance' },
-    { id: 'bank-appointment', hebrew: 'אפשר לקבוע פגישה?', transliteration: 'efshar likbo\'a pgisha?', english: 'Can I make an appointment?' },
-  ],
-  bureaucracy: [
-    { id: 'gov-id-card', hebrew: 'תעודת זהות', transliteration: 'te\'udat zehut', english: 'ID card' },
-    { id: 'gov-oleh-certificate', hebrew: 'תעודת עולה', transliteration: 'te\'udat oleh', english: 'Immigrant certificate' },
-    { id: 'gov-interior-ministry', hebrew: 'משרד הפנים', transliteration: 'misrad hapnim', english: 'Ministry of the Interior' },
-    { id: 'gov-national-insurance', hebrew: 'ביטוח לאומי', transliteration: 'bituach le\'umi', english: 'National Insurance' },
-    { id: 'gov-form', hebrew: 'טופס', transliteration: 'tofes', english: 'Form' },
-    { id: 'gov-submit-where', hebrew: 'איפה מגישים את הטופס?', transliteration: 'eifo magishim et hatofes?', english: 'Where do I submit the form?' },
-    { id: 'gov-documents', hebrew: 'איזה מסמכים צריך?', transliteration: 'eize mismachim tzarich?', english: 'Which documents are needed?' },
-    { id: 'gov-appointment', hebrew: 'צריך לקבוע תור?', transliteration: 'tzarich likbo\'a tor?', english: 'Do I need an appointment?' },
-    { id: 'gov-queue', hebrew: 'תור', transliteration: 'tor', english: 'Queue; appointment' },
-  ],
-  shopping: [
-    { id: 'shop-how-much', hebrew: 'כמה זה עולה?', transliteration: 'kama ze ole?', english: 'How much does this cost?' },
-    { id: 'shop-do-you-have', hebrew: 'יש לכם...?', transliteration: 'yesh lachem...?', english: 'Do you have...?' },
-    { id: 'shop-pay-card', hebrew: 'אפשר לשלם בכרטיס?', transliteration: 'efshar leshalem bekartis?', english: 'Can I pay by card?' },
-    { id: 'shop-receipt', hebrew: 'קבלה', transliteration: 'kabala', english: 'Receipt' },
-    { id: 'shop-bag', hebrew: 'שקית', transliteration: 'sakit', english: 'Bag' },
-    { id: 'shop-sale', hebrew: 'מבצע', transliteration: 'mivtza', english: 'Special offer; sale' },
-    { id: 'shop-too-expensive', hebrew: 'זה יקר מדי', transliteration: 'ze yakar midai', english: 'It\'s too expensive' },
-    { id: 'shop-checkout', hebrew: 'איפה הקופה?', transliteration: 'eifo hakupa?', english: 'Where is the checkout?' },
-    { id: 'shop-exchange', hebrew: 'אפשר להחליף את זה?', transliteration: 'efshar lehachlif et ze?', english: 'Can I exchange this?' },
-  ],
-  transport: [
-    { id: 'transit-where-stop', hebrew: 'איפה התחנה?', transliteration: 'eifo hatachana?', english: 'Where is the stop?' },
-    { id: 'transit-rav-kav', hebrew: 'רב-קו', transliteration: 'rav-kav', english: 'Rav-Kav (transit card)' },
-    { id: 'transit-bus-goes', hebrew: 'האוטובוס הזה נוסע ל...?', transliteration: 'ha\'otobus haze nose\'a le...?', english: 'Does this bus go to...?' },
-    { id: 'transit-how-long', hebrew: 'כמה זמן הנסיעה?', transliteration: 'kama zman hanesi\'a?', english: 'How long is the ride?' },
-    { id: 'transit-train', hebrew: 'רכבת', transliteration: 'rakevet', english: 'Train' },
-    { id: 'transit-taxi', hebrew: 'מונית', transliteration: 'monit', english: 'Taxi' },
-    { id: 'transit-here-please', hebrew: 'פה, בבקשה', transliteration: 'po, bevakasha', english: 'Here, please' },
-    { id: 'transit-right', hebrew: 'ימינה', transliteration: 'yamina', english: 'To the right' },
-    { id: 'transit-left', hebrew: 'שמאלה', transliteration: 'smola', english: 'To the left' },
-    { id: 'transit-straight', hebrew: 'ישר', transliteration: 'yashar', english: 'Straight ahead' },
-  ],
-  health: [
-    { id: 'health-fund', hebrew: 'קופת חולים', transliteration: 'kupat cholim', english: 'Health fund' },
-    { id: 'health-pharmacy', hebrew: 'איפה בית המרקחת?', transliteration: 'eifo beit hamirkachat?', english: 'Where is the pharmacy?' },
-    { id: 'health-hurts-here', hebrew: 'כואב לי כאן', transliteration: 'ko\'ev li kan', english: 'It hurts here' },
-    { id: 'health-fever', hebrew: 'יש לי חום', transliteration: 'yesh li chom', english: 'I have a fever' },
-    { id: 'health-allergy', hebrew: 'יש לי אלרגיה ל...', transliteration: 'yesh li alergia le...', english: 'I\'m allergic to...' },
-    { id: 'health-prescription', hebrew: 'מרשם', transliteration: 'mirsham', english: 'Prescription' },
-    { id: 'health-medicine', hebrew: 'תרופה', transliteration: 'trufa', english: 'Medicine' },
-    { id: 'health-doctor-appointment', hebrew: 'תור לרופא', transliteration: 'tor larofe', english: 'Doctor\'s appointment' },
-    { id: 'health-emergency-room', hebrew: 'חדר מיון', transliteration: 'chadar miyun', english: 'Emergency room' },
-  ],
-  conversation: [
-    { id: 'chat-shalom', hebrew: 'שלום', transliteration: 'shalom', english: 'Hello' },
-    { id: 'chat-how-going', hebrew: 'מה נשמע?', transliteration: 'ma nishma?', english: 'How\'s it going?' },
-    { id: 'chat-good-morning', hebrew: 'בוקר טוב', transliteration: 'boker tov', english: 'Good morning' },
-    { id: 'chat-thanks', hebrew: 'תודה רבה', transliteration: 'toda raba', english: 'Thank you very much' },
-    { id: 'chat-please', hebrew: 'בבקשה', transliteration: 'bevakasha', english: 'Please; you\'re welcome' },
-    { id: 'chat-sorry', hebrew: 'סליחה', transliteration: 'slicha', english: 'Sorry; excuse me' },
-    { id: 'chat-nice-to-meet', hebrew: 'נעים מאוד', transliteration: 'na\'im me\'od', english: 'Nice to meet you' },
-    { id: 'chat-slower', hebrew: 'אפשר לדבר לאט יותר?', transliteration: 'efshar ledaber le\'at yoter?', english: 'Can you speak more slowly?' },
-    { id: 'chat-english', hebrew: 'מדברים פה אנגלית?', transliteration: 'medabrim po anglit?', english: 'Does anyone here speak English?' },
-    { id: 'chat-no-problem', hebrew: 'אין בעיה', transliteration: 'ein be\'aya', english: 'No problem' },
-    { id: 'chat-shabbat-shalom', hebrew: 'שבת שלום', transliteration: 'shabbat shalom', english: 'Have a peaceful Shabbat' },
-  ],
+  'apartment-hunting': apartmentHunting,
+  banking,
+  bureaucracy,
+  shopping,
+  transport,
+  health,
+  conversation,
+  'greetings-basics': greetingsBasics,
+  numbers,
+  'time-and-dates': timeAndDates,
+  'food-and-restaurants': foodAndRestaurants,
+  cafe,
+  supermarket,
+  directions,
+  'work-and-office': workAndOffice,
+  'phone-and-internet': phoneAndInternet,
+  pharmacy,
+  emergencies,
+  'school-and-gan': schoolAndGan,
+  'family-and-people': familyAndPeople,
+  'small-talk': smallTalk,
+  feelings,
+  weather,
+  'shabbat-and-holidays': shabbatAndHolidays,
+  'home-and-furniture': homeAndFurniture,
+  'verbs-everyday': verbsEveryday,
 };

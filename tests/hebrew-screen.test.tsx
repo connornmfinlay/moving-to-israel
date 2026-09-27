@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { Hebrew } from '../src/components/Hebrew';
-import type { HebrewTopic } from '../src/hebrew/phrases';
+import { HEBREW_TOPICS, type HebrewTopic } from '../src/hebrew/phrases';
 
 function Harness({ topics }: { topics: HebrewTopic[] }) {
   const [learned, setLearned] = useState<Set<string>>(new Set());
@@ -26,7 +26,7 @@ describe('Hebrew screen', () => {
     await render(<Harness topics={['banking']} />);
     const tabs = screen.getAllByRole('tab');
     expect(tabs[0].props.accessibilityLabel).toBe('Banking · Now');
-    expect(tabs).toHaveLength(7);
+    expect(tabs).toHaveLength(HEBREW_TOPICS.length);
     expect(screen.getByLabelText('Apartment hunting')).toBeTruthy();
     expect(screen.getByText('Account number')).toBeTruthy();
     expect(screen.getByText('mispar cheshbon')).toBeTruthy();

@@ -1,10 +1,10 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Hebrew } from '../src/components/Hebrew';
-import { getDatabase } from '../src/db/client';
-import { createHebrewLearnedRepository, createProfileRepository, createTaskRepository, type Db } from '../src/db/repos';
-import type { HebrewTopic } from '../src/hebrew/phrases';
-import { currentTopics } from '../src/logic/hebrew';
+import { Hebrew } from '../../src/components/Hebrew';
+import { getDatabase } from '../../src/db/client';
+import { createHebrewLearnedRepository, createProfileRepository, createTaskRepository, type Db } from '../../src/db/repos';
+import type { HebrewTopic } from '../../src/hebrew/phrases';
+import { currentTopics } from '../../src/logic/hebrew';
 
 function learnedSet(db: Db): Set<string> {
   return new Set(createHebrewLearnedRepository(db).list().map((row) => row.phraseId));
