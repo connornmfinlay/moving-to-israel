@@ -7,7 +7,9 @@ import {
   createProfileRepository, createTaskRepository, createSubtaskRepository,
   createMilestoneRepository, createBucketItemRepository, createBudgetItemRepository,
   createPlaceRepository, PLACE_CATEGORIES, createJournalRepository, createHebrewLearnedRepository,
+  createAdventureRepository,
 } from '../src/db/repos';
+import { ADVENTURE_SEEDS } from '../src/settling/adventures';
 
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite');
 
@@ -35,7 +37,7 @@ describe('repositories with real in-memory SQLite', () => {
       subtasks: createSubtaskRepository(db), milestones: createMilestoneRepository(db),
       bucket: createBucketItemRepository(db), budget: createBudgetItemRepository(db),
       places: createPlaceRepository(db), journal: createJournalRepository(db),
-      hebrew: createHebrewLearnedRepository(db),
+      hebrew: createHebrewLearnedRepository(db), adventures: createAdventureRepository(db),
     };
   }
 
@@ -210,6 +212,31 @@ describe('repositories with real in-memory SQLite', () => {
     expect(repos.hebrew.unmark('bank-atm')).toEqual(first);
     expect(repos.hebrew.unmark('bank-atm')).toBeUndefined();
     expect(repos.hebrew.list()).toEqual([later]);
+  });
+
+  it('seeds adventures only when empty', () => {
+    expect(repos.adventures.seedIfEmpty()).toBe(ADVENTURE_SEEDS.length);
+    expect(repos.adventures.seedIfEmpty()).toBe(0);
+    const list = repos.adventures.list();
+    expect(list.map((a) => a.title)).toEqual([...ADVENTURE_SEEDS]);
+    expect(list[0]).toMatchObject({ done: false, doneAt: null });
+  });
+
+  it('does not reseed once any adventure exists', () => {
+    expect(repos.adventures.seedIfEmpty(['Only one'])).toBe(1);
+    expect(repos.adventures.seedIfEmpty()).toBe(0);
+    expect(repos.adventures.list().map((a) => a.title)).toEqual(['Only one']);
+  });
+
+  it('toggles adventures done, setting and clearing done_at', () => {
+    repos.adventures.seedIfEmpty(['Dead Sea']);
+    const [{ id }] = repos.adventures.list();
+    const now = new Date('2027-01-05T10:00:00Z');
+    expect(repos.adventures.toggleDone(id, now)).toEqual({
+      id, title: 'Dead Sea', done: true, doneAt: '2027-01-05T10:00:00.000Z',
+    });
+    expect(repos.adventures.toggleDone(id)).toEqual({ id, title: 'Dead Sea', done: false, doneAt: null });
+    expect(repos.adventures.toggleDone(999)).toBeUndefined();
   });
 
   it('exports the place categories', () => {

@@ -86,3 +86,11 @@ export const hebrewLearned = sqliteTable('hebrew_learned', {
   phraseId: text('phrase_id').primaryKey(),
   learnedAt: text('learned_at').notNull(),
 });
+
+// First 100 Days adventures; titles are seeded from src/settling/adventures.ts.
+export const adventures = sqliteTable('adventures', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  title: text('title').notNull(),
+  done: integer('done', { mode: 'boolean' }).notNull().default(false),
+  doneAt: text('done_at'),
+});
