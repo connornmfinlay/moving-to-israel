@@ -1,5 +1,5 @@
 # Cleanup: small review follow-ups in app code
-Status: todo
+Status: done
 
 ## Goal
 Close the non-blocking notes left by earlier reviews (tasks 012, 015, 024).

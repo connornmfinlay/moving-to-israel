@@ -90,7 +90,7 @@ describe('tasks route reminders', () => {
   const mockReplace = jest.fn().mockResolvedValue('notif-2');
   const mockRepo = {
     rows: [] as RouteTask[],
-    list: jest.fn(() => mockRepo.rows),
+    list: jest.fn(() => mockRepo.rows.map((row) => ({ ...row }))),
     toggleDone: jest.fn((id: number) => {
       const row = mockRepo.rows.find((t) => t.id === id);
       if (row) row.done = !row.done;
@@ -129,5 +129,26 @@ describe('tasks route reminders', () => {
     await fireEvent.press(await screen.findByRole('checkbox', { name: 'Mark Find flat not done' }));
     await waitFor(() => expect(mockRepo.update).toHaveBeenCalledWith(1, { reminderNotificationId: 'notif-2' }));
     expect(mockReplace).toHaveBeenCalledWith(null, { title: 'Find flat', at: reminderAt });
+  });
+
+  it('cancels a late reschedule when the task was marked done again meanwhile', async () => {
+    const reminderAt = '2099-01-02T08:15:00.000Z';
+    mockRepo.update.mockClear();
+    mockCancel.mockClear();
+    mockReplace.mockClear();
+    let resolveReplace: (id: string) => void = () => {};
+    mockReplace.mockImplementationOnce(() => new Promise<string>((resolve) => { resolveReplace = resolve; }));
+    mockRepo.rows = [
+      { id: 1, title: 'Find flat', category: 'housing', deadline: null, done: true, reminderAt, reminderNotificationId: null },
+    ];
+    const Tasks = jest.requireActual<{ default: () => JSX.Element }>('../app/tasks/index').default;
+    await render(<Tasks />);
+    await fireEvent.press(await screen.findByRole('checkbox', { name: 'Mark Find flat not done' }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1));
+    await fireEvent.press(await screen.findByRole('checkbox', { name: 'Mark Find flat done' }));
+    await waitFor(() => expect(mockRepo.rows[0].done).toBe(true));
+    resolveReplace('notif-3');
+    await waitFor(() => expect(mockCancel).toHaveBeenCalledWith('notif-3'));
+    expect(mockRepo.update).not.toHaveBeenCalledWith(1, { reminderNotificationId: 'notif-3' });
   });
 });

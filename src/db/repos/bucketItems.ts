@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
 import * as schema from '../schema';
 
@@ -24,6 +24,10 @@ export function createBucketItemRepository(db: ExpoSQLiteDatabase<typeof schema>
     },
     delete(id: number): BucketItem | undefined {
       return db.delete(bucketItems).where(eq(bucketItems.id, id)).returning().get();
+    },
+    toggleDone(id: number): BucketItem | undefined {
+      return db.update(bucketItems).set({ done: sql`not ${bucketItems.done}` })
+        .where(eq(bucketItems.id, id)).returning().get();
     },
   };
 }

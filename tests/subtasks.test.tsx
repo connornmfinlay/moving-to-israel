@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useState } from 'react';
 import { type SubtaskItem, Subtasks, subtaskProgress } from '../src/components/Subtasks';
 
@@ -48,5 +48,42 @@ describe('subtaskProgress', () => {
   it('counts done over total', () => {
     expect(subtaskProgress([])).toBe('0/0');
     expect(subtaskProgress([{ id: 1, title: 'a', done: true }, { id: 2, title: 'b', done: false }])).toBe('1/2');
+  });
+});
+
+describe('task detail route subtask toggle', () => {
+  const mockSubtasks = [{ id: 1, taskId: 7, title: 'Microchip', done: false }];
+  const mockToggleDone = jest.fn((id: number) => {
+    const row = mockSubtasks.find((s) => s.id === id);
+    if (row) row.done = !row.done;
+    return row;
+  });
+
+  beforeAll(() => {
+    jest.doMock('expo-router', () => ({
+      useRouter: () => ({ back: jest.fn() }),
+      useLocalSearchParams: () => ({ id: '7' }),
+    }));
+    jest.doMock('../src/db/client', () => ({ getDatabase: () => Promise.resolve({}) }));
+    jest.doMock('../src/db/repos', () => ({
+      createTaskRepository: () => ({
+        list: () => [{ id: 7, title: 'Pet move', category: 'pets', deadline: null, notes: null, links: [], done: false, reminderAt: null, reminderNotificationId: null }],
+      }),
+      createSubtaskRepository: () => ({
+        listByTaskId: () => mockSubtasks.map((s) => ({ ...s })),
+        toggleDone: mockToggleDone,
+      }),
+    }));
+    jest.doMock('../src/notifications', () => ({ reminders: {} }));
+  });
+
+  it('flips twice on a rapid double tap', async () => {
+    const Screen = jest.requireActual<{ default: () => JSX.Element }>('../app/tasks/[id]').default;
+    await render(<Screen />);
+    const box = await screen.findByRole('checkbox', { name: 'Mark Microchip done' });
+    await fireEvent.press(box);
+    await fireEvent.press(box);
+    await waitFor(() => expect(mockToggleDone).toHaveBeenCalledTimes(2));
+    expect(mockSubtasks[0].done).toBe(false);
   });
 });

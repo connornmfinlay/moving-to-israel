@@ -89,6 +89,8 @@ describe('repositories with real in-memory SQLite', () => {
     const second = repos.subtasks.create({ taskId: other.id, title: 'Flight' });
     expect(first.done).toBe(false);
     expect(repos.subtasks.list()).toEqual([first, second]);
+    expect(repos.subtasks.toggleDone(first.id)?.done).toBe(true);
+    expect(repos.subtasks.toggleDone(first.id)?.done).toBe(false);
     expect(repos.subtasks.listByTaskId(task.id)).toEqual([first]);
     expect(repos.subtasks.listByTaskId(999)).toEqual([]);
     expect(repos.subtasks.update(first.id, { title: 'Shoes', done: true }))
@@ -100,6 +102,7 @@ describe('repositories with real in-memory SQLite', () => {
     expect(repos.subtasks.list()).toEqual([]);
     expect(repos.subtasks.update(first.id, { done: false })).toBeUndefined();
     expect(repos.subtasks.delete(first.id)).toBeUndefined();
+    expect(repos.subtasks.toggleDone(first.id)).toBeUndefined();
   });
 
   it('creates, lists, updates, and deletes milestones', () => {
@@ -126,6 +129,15 @@ describe('repositories with real in-memory SQLite', () => {
     expect(repos.bucket.list()).toEqual([second]);
     expect(repos.bucket.update(first.id, { done: false })).toBeUndefined();
     expect(repos.bucket.delete(first.id)).toBeUndefined();
+  });
+
+  it('defaults bucket item category to wishes and toggles done', () => {
+    const item = repos.bucket.create({ title: 'Visit Haifa' });
+    expect(item.category).toBe('wishes');
+    expect(repos.bucket.toggleDone(item.id)?.done).toBe(true);
+    expect(repos.bucket.toggleDone(item.id)?.done).toBe(false);
+    repos.bucket.delete(item.id);
+    expect(repos.bucket.toggleDone(item.id)).toBeUndefined();
   });
 
   it('round-trips the profile budget target', () => {

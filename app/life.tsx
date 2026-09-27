@@ -35,8 +35,7 @@ export default function Life() {
     getDatabase()
       .then((db) => {
         const repo = createBucketItemRepository(db);
-        const item = repo.list().find((i) => i.id === id);
-        if (item) repo.update(id, { done: !item.done });
+        repo.toggleDone(id);
         setItems(repo.list());
       })
       .catch((error) => console.error('Failed to update bucket item', error));

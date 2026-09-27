@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { Db } from './db';
 import * as schema from '../schema';
 
@@ -24,6 +24,10 @@ export function createSubtaskRepository(db: Db) {
     },
     delete(id: number): Subtask | undefined {
       return db.delete(subtasks).where(eq(subtasks.id, id)).returning().get();
+    },
+    toggleDone(id: number): Subtask | undefined {
+      return db.update(subtasks).set({ done: sql`not ${subtasks.done}` })
+        .where(eq(subtasks.id, id)).returning().get();
     },
     listByTaskId(taskId: number) {
       return db.select().from(subtasks).where(eq(subtasks.taskId, taskId))

@@ -76,12 +76,7 @@ export default function TaskDetailScreen() {
       <Subtasks
         subtasks={subtasks}
         onAdd={(title) => changeSubtasks((repo) => repo.create({ taskId, title }))}
-        onToggle={(sid) =>
-          changeSubtasks((repo) => {
-            const current = subtasks.find((s) => s.id === sid);
-            if (current) repo.update(sid, { done: !current.done });
-          })
-        }
+        onToggle={(sid) => changeSubtasks((repo) => repo.toggleDone(sid))}
         onDelete={(sid) => changeSubtasks((repo) => repo.delete(sid))}
       />
     </TaskDetail>

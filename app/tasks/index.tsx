@@ -37,7 +37,11 @@ export default function Tasks() {
           // Past reminders are not scheduled and store null.
           reminders
             .replace(updated.reminderNotificationId, { title: updated.title, at: updated.reminderAt })
-            .then((reminderNotificationId) => repo.update(id, { reminderNotificationId }))
+            .then((reminderNotificationId) => {
+              // The task may have been marked done again while scheduling; drop the new reminder.
+              if (repo.list().find((t) => t.id === id)?.done) return reminders.cancel(reminderNotificationId);
+              repo.update(id, { reminderNotificationId });
+            })
             .catch((error) => console.error('Failed to reschedule reminder', error));
         }
         setTasks(repo.list());
