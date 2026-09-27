@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, Text } from 'react-native';
 
-export type MoreRoute = '/budget' | '/settings' | '/map' | '/timeline';
+export type MoreRoute = '/budget' | '/settings' | '/map' | '/timeline' | '/journal';
 
 // Secondary screens. Append an entry here to add a screen to the hub.
 export const MORE_ITEMS: { label: string; route: MoreRoute; description: string }[] = [
@@ -8,6 +8,7 @@ export const MORE_ITEMS: { label: string; route: MoreRoute; description: string 
   { label: 'Settings', route: '/settings', description: 'Edit your profile and move date' },
   { label: 'Map', route: '/map', description: 'Places you want to remember in Israel' },
   { label: 'Timeline', route: '/timeline', description: 'Your move, phase by phase' },
+  { label: 'Journal', route: '/journal', description: 'Moments from your move, as a story' },
 ];
 
 export function MoreHub({ onNavigate }: { onNavigate: (route: MoreRoute) => void }) {
