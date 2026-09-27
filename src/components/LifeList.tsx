@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { PhotoControls, PhotoThumb } from './Photo';
 
 export const LIFE_CATEGORIES = [
   'places',
@@ -14,12 +15,14 @@ export const LIFE_CATEGORIES = [
 ] as const;
 export type LifeCategory = (typeof LIFE_CATEGORIES)[number];
 
-export type LifeItem = { id: number; title: string; category: string; done: boolean };
+export type LifeItem = { id: number; title: string; category: string; done: boolean; photoUri?: string | null };
 
 type Props = {
   items: readonly LifeItem[];
   onAdd: (item: { title: string; category: LifeCategory }) => void;
   onToggleDone: (id: number) => void;
+  onPickPhoto: (id: number) => void;
+  onRemovePhoto: (id: number) => void;
 };
 
 type ListMode = 'all' | 'excited';
@@ -47,7 +50,7 @@ function Chip({ text, selected, onPress }: { text: string; selected: boolean; on
 }
 
 /** "My new life" bucket list: add items by category, toggle done, and an "excited about" view of open items. */
-export function LifeList({ items, onAdd, onToggleDone }: Props) {
+export function LifeList({ items, onAdd, onToggleDone, onPickPhoto, onRemovePhoto }: Props) {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<LifeCategory>('places');
   const [view, setView] = useState<ListMode>('all');
@@ -99,10 +102,17 @@ export function LifeList({ items, onAdd, onToggleDone }: Props) {
           >
             <Text style={{ fontSize: 18 }}>{item.done ? '☑' : '☐'}</Text>
           </Pressable>
+          <PhotoThumb uri={item.photoUri} name={item.title} />
           <View style={{ flex: 1 }}>
             <Text style={{ textDecorationLine: item.done ? 'line-through' : 'none' }}>{item.title}</Text>
             <Text style={{ color: '#6b7280', fontSize: 12 }}>{label(item.category)}</Text>
           </View>
+          <PhotoControls
+            name={item.title}
+            hasPhoto={!!item.photoUri}
+            onPick={() => onPickPhoto(item.id)}
+            onRemove={() => onRemovePhoto(item.id)}
+          />
         </View>
       ))}
     </ScrollView>

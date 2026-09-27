@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import MapView, { Marker, type LatLng } from 'react-native-maps';
 import { PLACE_CATEGORIES, type PlaceCategory } from '../db/placeCategories';
+import { PhotoControls, PhotoThumb } from './Photo';
 
 export type MapPlace = {
   id: number;
@@ -10,14 +11,17 @@ export type MapPlace = {
   latitude: number;
   longitude: number;
   notes: string | null;
+  photoUri?: string | null;
 };
 
-export type NewMapPlace = Omit<MapPlace, 'id'>;
+export type NewMapPlace = Omit<MapPlace, 'id' | 'photoUri'>;
 
 type Props = {
   places: readonly MapPlace[];
   onAdd: (place: NewMapPlace) => void;
   onDelete: (id: number) => void;
+  onPickPhoto: (id: number) => void;
+  onRemovePhoto: (id: number) => void;
 };
 
 export const ISRAEL_REGION = { latitude: 31.5, longitude: 34.9, latitudeDelta: 4.5, longitudeDelta: 3 };
@@ -57,7 +61,7 @@ function Chip({ text, selected, onPress }: { text: string; selected: boolean; on
 const inputStyle = { borderWidth: 1, borderColor: '#d1d5db', borderRadius: 6, padding: 8 } as const;
 
 /** Saved places on a map of Israel: tap or long-press the map to pick coordinates, then name and categorise. */
-export function PlacesMap({ places, onAdd, onDelete }: Props) {
+export function PlacesMap({ places, onAdd, onDelete, onPickPhoto, onRemovePhoto }: Props) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<PlaceCategory>('other');
   const [notes, setNotes] = useState('');
@@ -153,6 +157,7 @@ export function PlacesMap({ places, onAdd, onDelete }: Props) {
       {shown.length === 0 ? <Text style={{ color: '#6b7280' }}>No places yet</Text> : null}
       {shown.map((p) => (
         <View key={p.id} testID={`place-${p.id}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <PhotoThumb uri={p.photoUri} name={p.name} />
           <View style={{ flex: 1 }}>
             <Text>{p.name}</Text>
             <Text style={{ color: '#6b7280', fontSize: 12 }}>
@@ -160,6 +165,12 @@ export function PlacesMap({ places, onAdd, onDelete }: Props) {
               {p.notes ? ` · ${p.notes}` : ''}
             </Text>
           </View>
+          <PhotoControls
+            name={p.name}
+            hasPhoto={!!p.photoUri}
+            onPick={() => onPickPhoto(p.id)}
+            onRemove={() => onRemovePhoto(p.id)}
+          />
           <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${p.name}`} onPress={() => onDelete(p.id)} hitSlop={8}>
             <Text style={{ color: '#b91c1c' }}>Delete</Text>
           </Pressable>

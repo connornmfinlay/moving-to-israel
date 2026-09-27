@@ -50,6 +50,8 @@ export const bucketItems = sqliteTable('bucket_items', {
   category: text('category').notNull().default('wishes'),
   notes: text('notes'),
   done: integer('done', { mode: 'boolean' }).notNull().default(false),
+  // Local file:// uri in the app document directory; never uploaded or sent to the AI.
+  photoUri: text('photo_uri'),
 });
 
 // Budget amounts are whole currency units.
@@ -72,6 +74,8 @@ export const places = sqliteTable('places', {
   latitude: real('latitude').notNull(),
   longitude: real('longitude').notNull(),
   notes: text('notes'),
+  // Local file:// uri in the app document directory; never uploaded or sent to the AI.
+  photoUri: text('photo_uri'),
 });
 
 export const journalEntries = sqliteTable('journal_entries', {

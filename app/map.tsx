@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { PlacesMap, type NewMapPlace } from '../src/components/PlacesMap';
 import { getDatabase } from '../src/db/client';
 import { createPlaceRepository, type Place } from '../src/db/repos';
+import { attachPhoto, deletePhoto } from '../src/photos';
 
 export default function MapScreen() {
   const [places, setPlaces] = useState<Place[]>([]);
@@ -35,16 +36,44 @@ export default function MapScreen() {
     getDatabase()
       .then((db) => {
         const repo = createPlaceRepository(db);
-        repo.delete(id);
+        deletePhoto(repo.delete(id)?.photoUri);
         setPlaces(repo.list());
       })
       .catch((error) => console.error('Failed to delete place', error));
   }, []);
 
+  const pickPhoto = useCallback((id: number) => {
+    getDatabase()
+      .then(async (db) => {
+        const repo = createPlaceRepository(db);
+        const previous = repo.list().find((p) => p.id === id)?.photoUri;
+        if (await attachPhoto(previous, (uri) => !!repo.update(id, { photoUri: uri }))) setPlaces(repo.list());
+      })
+      .catch((error) => console.error('Failed to attach photo', error));
+  }, []);
+
+  const removePhoto = useCallback((id: number) => {
+    getDatabase()
+      .then((db) => {
+        const repo = createPlaceRepository(db);
+        const previous = repo.list().find((p) => p.id === id)?.photoUri;
+        repo.update(id, { photoUri: null });
+        deletePhoto(previous);
+        setPlaces(repo.list());
+      })
+      .catch((error) => console.error('Failed to remove photo', error));
+  }, []);
+
   return (
     <>
       <Stack.Screen options={{ title: 'Map' }} />
-      <PlacesMap places={places} onAdd={add} onDelete={remove} />
+      <PlacesMap
+        places={places}
+        onAdd={add}
+        onDelete={remove}
+        onPickPhoto={pickPhoto}
+        onRemovePhoto={removePhoto}
+      />
     </>
   );
 }

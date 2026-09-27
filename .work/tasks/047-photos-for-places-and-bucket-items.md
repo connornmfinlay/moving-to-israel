@@ -1,5 +1,5 @@
 # Photos for places and bucket-list items
-Status: todo
+Status: done
 
 ## Goal
 Visual feel: "saved photos of places".

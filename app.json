@@ -10,7 +10,15 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
-      ["expo-notifications", { "defaultChannel": "reminders" }]
+      ["expo-notifications", { "defaultChannel": "reminders" }],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose photos to keep with your saved places and bucket-list items. Photos stay on this device.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

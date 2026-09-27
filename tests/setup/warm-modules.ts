@@ -9,6 +9,7 @@ import '@testing-library/react-native';
 const used = [
   'ActivityIndicator',
   'Button',
+  'Image',
   'Linking',
   'Modal',
   'Platform',

@@ -11,6 +11,7 @@ import m0006 from './0006_glamorous_whistler.sql';
 import m0007 from './0007_clammy_zzzax.sql';
 import m0008 from './0008_plain_wiccan.sql';
 import m0009 from './0009_flashy_edwin_jarvis.sql';
+import m0010 from './0010_condemned_colleen_wing.sql';
 
   export default {
     journal,
@@ -24,7 +25,8 @@ m0005,
 m0006,
 m0007,
 m0008,
-m0009
+m0009,
+m0010
     }
   }
   

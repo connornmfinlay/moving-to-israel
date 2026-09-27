@@ -14,6 +14,8 @@ function Harness({ initial = seed }: { initial?: MapPlace[] }) {
       places={places}
       onAdd={(p) => setPlaces((prev) => [...prev, { ...p, id: prev.length + 10 }])}
       onDelete={(id) => setPlaces((prev) => prev.filter((p) => p.id !== id))}
+      onPickPhoto={() => {}}
+      onRemovePhoto={() => {}}
     />
   );
 }

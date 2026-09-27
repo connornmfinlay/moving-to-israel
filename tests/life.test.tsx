@@ -9,6 +9,8 @@ function Harness({ initial = [] }: { initial?: LifeItem[] }) {
       items={items}
       onAdd={(item) => setItems((prev) => [...prev, { ...item, id: prev.length + 1, done: false }])}
       onToggleDone={(id) => setItems((prev) => prev.map((i) => (i.id === id ? { ...i, done: !i.done } : i)))}
+      onPickPhoto={() => {}}
+      onRemovePhoto={() => {}}
     />
   );
 }

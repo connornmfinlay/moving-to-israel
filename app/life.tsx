@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { LifeList, type LifeCategory } from '../src/components/LifeList';
 import { getDatabase } from '../src/db/client';
 import { type BucketItem, createBucketItemRepository } from '../src/db/repos';
+import { attachPhoto, deletePhoto } from '../src/photos';
 
 export default function Life() {
   const [items, setItems] = useState<BucketItem[]>([]);
@@ -41,5 +42,35 @@ export default function Life() {
       .catch((error) => console.error('Failed to update bucket item', error));
   }, []);
 
-  return <LifeList items={items} onAdd={add} onToggleDone={toggleDone} />;
+  const pickPhoto = useCallback((id: number) => {
+    getDatabase()
+      .then(async (db) => {
+        const repo = createBucketItemRepository(db);
+        const previous = repo.list().find((item) => item.id === id)?.photoUri;
+        if (await attachPhoto(previous, (uri) => !!repo.update(id, { photoUri: uri }))) setItems(repo.list());
+      })
+      .catch((error) => console.error('Failed to attach photo', error));
+  }, []);
+
+  const removePhoto = useCallback((id: number) => {
+    getDatabase()
+      .then((db) => {
+        const repo = createBucketItemRepository(db);
+        const previous = repo.list().find((item) => item.id === id)?.photoUri;
+        repo.update(id, { photoUri: null });
+        deletePhoto(previous);
+        setItems(repo.list());
+      })
+      .catch((error) => console.error('Failed to remove photo', error));
+  }, []);
+
+  return (
+    <LifeList
+      items={items}
+      onAdd={add}
+      onToggleDone={toggleDone}
+      onPickPhoto={pickPhoto}
+      onRemovePhoto={removePhoto}
+    />
+  );
 }
