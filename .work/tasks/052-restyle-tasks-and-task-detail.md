@@ -1,5 +1,5 @@
 # Restyle Tasks list and task detail
-Status: todo
+Status: done
 
 ## Goal
 Apply the design system from task 050 to the task screens.

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Button, Card, Checkbox, Icon, SectionHeader, TextField, colors, spacing, typography } from '../ui';
 
 export type SubtaskItem = { id: number; title: string; done: boolean };
 
@@ -15,9 +16,6 @@ export function subtaskProgress(subtasks: readonly SubtaskItem[]): string {
   return `${subtasks.filter((s) => s.done).length}/${subtasks.length}`;
 }
 
-const input = { borderWidth: 1, borderColor: '#d1d5db', borderRadius: 6, padding: 8 } as const;
-const button = { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 6, backgroundColor: '#e5e7eb' } as const;
-
 /** Checklist of a task's subtasks with add, toggle and delete, and n/m progress. */
 export function Subtasks({ subtasks, onAdd, onToggle, onDelete }: Props) {
   const [newTitle, setNewTitle] = useState('');
@@ -30,41 +28,48 @@ export function Subtasks({ subtasks, onAdd, onToggle, onDelete }: Props) {
   };
 
   return (
-    <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text accessibilityRole="header">Subtasks</Text>
-        <Text accessibilityLabel="Subtask progress">{subtaskProgress(subtasks)}</Text>
+    <Card style={{ gap: spacing.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <SectionHeader title="Subtasks" />
+        <Text accessibilityLabel="Subtask progress" style={typography.callout}>
+          {subtaskProgress(subtasks)}
+        </Text>
       </View>
-      {subtasks.length === 0 ? <Text style={{ color: '#6b7280' }}>No subtasks</Text> : null}
+      {subtasks.length === 0 ? <Text style={typography.callout}>No subtasks</Text> : null}
       {subtasks.map((s) => (
-        <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: s.done }}
+        <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xxs }}>
+          <Checkbox
+            checked={s.done}
+            onToggle={() => onToggle(s.id)}
             accessibilityLabel={`Mark ${s.title} ${s.done ? 'not done' : 'done'}`}
-            onPress={() => onToggle(s.id)}
-            hitSlop={8}
+          />
+          <Text
+            style={{
+              ...typography.body,
+              flex: 1,
+              color: s.done ? colors.textMuted : colors.text,
+              textDecorationLine: s.done ? 'line-through' : 'none',
+            }}
           >
-            <Text style={{ fontSize: 18 }}>{s.done ? '☑' : '☐'}</Text>
-          </Pressable>
-          <Text style={{ flex: 1, textDecorationLine: s.done ? 'line-through' : 'none' }}>{s.title}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${s.title}`} onPress={() => onDelete(s.id)}>
-            <Text style={{ color: '#b91c1c' }}>Delete</Text>
+            {s.title}
+          </Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${s.title}`} onPress={() => onDelete(s.id)} hitSlop={8}>
+            <Icon name="trash-outline" size={18} color={colors.danger} />
           </Pressable>
         </View>
       ))}
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <TextInput
-          accessibilityLabel="New subtask"
-          value={newTitle}
-          onChangeText={setNewTitle}
-          onSubmitEditing={add}
-          style={[input, { flex: 1 }]}
-        />
-        <Pressable accessibilityRole="button" onPress={add} style={button}>
-          <Text>Add subtask</Text>
-        </Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+        <View style={{ flex: 1 }}>
+          <TextField
+            accessibilityLabel="New subtask"
+            placeholder="Add a step"
+            value={newTitle}
+            onChangeText={setNewTitle}
+            onSubmitEditing={add}
+          />
+        </View>
+        <Button title="Add subtask" icon="add" variant="secondary" onPress={add} />
       </View>
-    </View>
+    </Card>
   );
 }

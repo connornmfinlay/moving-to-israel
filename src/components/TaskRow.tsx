@@ -5,7 +5,7 @@ export type TaskRowTask = { id: number; title: string; deadline: string | null }
 
 type Props = { task: TaskRowTask; onPress: (id: number) => void; now?: Date };
 
-function dueLabel(deadline: string | null, now: Date): string {
+export function dueLabel(deadline: string | null, now: Date): string {
   const days = daysUntil(deadline, now);
   if (days === null) return 'No deadline';
   if (days < 0) return `${-days}d overdue`;

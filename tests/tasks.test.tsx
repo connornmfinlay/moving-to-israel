@@ -32,7 +32,7 @@ describe('tasks screen', () => {
     await render(<Harness initial={tasks} />);
     const headers = screen.getAllByRole('header').map((h) => h.props.children);
     expect(headers).toEqual(['Immigration', 'Housing', 'Money']);
-    const housing = within(screen.getByRole('header', { name: 'Housing' }).parent as never);
+    const housing = within(screen.getByTestId('section-housing'));
     expect(housing.getByText('Find flat')).toBeTruthy();
     expect(housing.getByText('Book movers')).toBeTruthy();
     expect(housing.queryByText('Renew passport')).toBeNull();

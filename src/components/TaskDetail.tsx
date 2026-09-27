@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Button, Card, Icon, SectionHeader, Screen, TextField, colors, spacing, typography } from '../ui';
 import { formatLocalDateTime, isCalendarDate, parseLocalDateTime } from '../logic/dates';
 
 export type TaskDetailTask = {
@@ -29,9 +30,6 @@ export function normalizeLink(input: string): string | null {
   const url = input.trim();
   return /^https?:\/\/[^\s/?#]+\.[^\s]+$/i.test(url) ? url : null;
 }
-
-const input = { borderWidth: 1, borderColor: '#d1d5db', borderRadius: 6, padding: 8 } as const;
-const button = { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 6, backgroundColor: '#e5e7eb' } as const;
 
 /** View/edit a task's title, deadline, reminder, notes and links. */
 export function TaskDetail({ task, onSave, onOpenLink, children }: Props) {
@@ -72,75 +70,80 @@ export function TaskDetail({ task, onSave, onOpenLink, children }: Props) {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-      <Text>Title</Text>
-      <TextInput accessibilityLabel="Title" value={title} onChangeText={setTitle} style={input} />
-      <Text>Deadline</Text>
-      <TextInput
-        accessibilityLabel="Deadline"
-        placeholder="YYYY-MM-DD"
-        value={deadline}
-        onChangeText={setDeadline}
-        style={input}
-      />
-      <Text>Reminder</Text>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <TextInput
-          accessibilityLabel="Reminder"
-          placeholder="YYYY-MM-DD HH:MM"
-          value={reminder}
-          onChangeText={setReminder}
-          style={[input, { flex: 1 }]}
-        />
+    <Screen>
+      <TextField label="Title" value={title} onChangeText={setTitle} style={typography.title} />
+      <Card style={{ gap: spacing.md }}>
+        <SectionHeader title="Schedule" />
+        <TextField label="Deadline" placeholder="YYYY-MM-DD" value={deadline} onChangeText={setDeadline} />
+        <TextField label="Reminder" placeholder="YYYY-MM-DD HH:MM" value={reminder} onChangeText={setReminder} />
         {reminder ? (
-          <Pressable accessibilityRole="button" onPress={() => setReminder('')} style={button}>
-            <Text>Clear reminder</Text>
-          </Pressable>
+          <View style={{ alignSelf: 'flex-start' }}>
+            <Button
+              title="Clear reminder"
+              icon="notifications-off-outline"
+              variant="ghost"
+              size="sm"
+              onPress={() => setReminder('')}
+            />
+          </View>
         ) : null}
-      </View>
-      <Text>Notes</Text>
-      <TextInput
-        accessibilityLabel="Notes"
-        value={notes}
-        onChangeText={setNotes}
-        multiline
-        style={[input, { minHeight: 80, textAlignVertical: 'top' }]}
-      />
-      <Text accessibilityRole="header">Links</Text>
-      {links.length === 0 ? <Text style={{ color: '#6b7280' }}>No links</Text> : null}
-      {links.map((url) => (
-        <View key={url} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Pressable accessibilityRole="link" onPress={() => onOpenLink(url)} style={{ flexShrink: 1 }}>
-            <Text style={{ color: '#2563eb' }}>{url}</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Remove ${url}`}
-            onPress={() => setLinks(links.filter((l) => l !== url))}
-          >
-            <Text style={{ color: '#b91c1c' }}>Remove</Text>
-          </Pressable>
+      </Card>
+      <Card>
+        <TextField label="Notes" value={notes} onChangeText={setNotes} multiline />
+      </Card>
+      <Card style={{ gap: spacing.sm }}>
+        <SectionHeader title="Links" />
+        {links.length === 0 ? <Text style={typography.callout}>No links</Text> : null}
+        {links.map((url) => (
+          <View key={url} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => onOpenLink(url)}
+              style={({ pressed }) => ({
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing.xs,
+                paddingVertical: spacing.xs,
+                opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <Icon name="link-outline" size={18} color={colors.primary} />
+              <Text style={{ ...typography.body, color: colors.primary, flexShrink: 1 }} numberOfLines={1}>
+                {url}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Remove ${url}`}
+              onPress={() => setLinks(links.filter((l) => l !== url))}
+              hitSlop={8}
+            >
+              <Icon name="close-circle" size={20} color={colors.textMuted} />
+            </Pressable>
+          </View>
+        ))}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+          <View style={{ flex: 1 }}>
+            <TextField
+              accessibilityLabel="New link"
+              placeholder="https://"
+              autoCapitalize="none"
+              keyboardType="url"
+              value={newLink}
+              onChangeText={setNewLink}
+            />
+          </View>
+          <Button title="Add link" icon="add" variant="secondary" onPress={addLink} />
         </View>
-      ))}
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <TextInput
-          accessibilityLabel="New link"
-          placeholder="https://"
-          autoCapitalize="none"
-          keyboardType="url"
-          value={newLink}
-          onChangeText={setNewLink}
-          style={[input, { flex: 1 }]}
-        />
-        <Pressable accessibilityRole="button" onPress={addLink} style={button}>
-          <Text>Add link</Text>
-        </Pressable>
-      </View>
+      </Card>
       {children}
-      {error ? <Text accessibilityRole="alert" style={{ color: '#b91c1c' }}>{error}</Text> : null}
-      <Pressable accessibilityRole="button" onPress={save} style={button}>
-        <Text>Save</Text>
-      </Pressable>
-    </ScrollView>
+      {error ? (
+        <Text accessibilityRole="alert" style={{ ...typography.callout, color: colors.danger }}>
+          {error}
+        </Text>
+      ) : null}
+      <Button title="Save" size="lg" onPress={save} />
+    </Screen>
   );
 }
