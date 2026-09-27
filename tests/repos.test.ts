@@ -6,7 +6,7 @@ import * as schema from '../src/db/schema';
 import {
   createProfileRepository, createTaskRepository, createSubtaskRepository,
   createMilestoneRepository, createBucketItemRepository, createBudgetItemRepository,
-  createPlaceRepository, PLACE_CATEGORIES, createJournalRepository,
+  createPlaceRepository, PLACE_CATEGORIES, createJournalRepository, createHebrewLearnedRepository,
 } from '../src/db/repos';
 
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite');
@@ -35,6 +35,7 @@ describe('repositories with real in-memory SQLite', () => {
       subtasks: createSubtaskRepository(db), milestones: createMilestoneRepository(db),
       bucket: createBucketItemRepository(db), budget: createBudgetItemRepository(db),
       places: createPlaceRepository(db), journal: createJournalRepository(db),
+      hebrew: createHebrewLearnedRepository(db),
     };
   }
 
@@ -198,6 +199,17 @@ describe('repositories with real in-memory SQLite', () => {
     expect(repos.journal.delete(landed.id)?.id).toBe(landed.id);
     expect(repos.journal.update(landed.id, { title: 'Missing' })).toBeUndefined();
     expect(repos.journal.delete(landed.id)).toBeUndefined();
+  });
+
+  it('marks, lists by learned time, and unmarks learned Hebrew phrases', () => {
+    const later = repos.hebrew.markLearned('chat-shalom', new Date('2027-03-02T09:00:00Z'));
+    const first = repos.hebrew.markLearned('bank-atm', new Date('2027-03-01T09:00:00Z'));
+    expect(first).toEqual({ phraseId: 'bank-atm', learnedAt: '2027-03-01T09:00:00.000Z' });
+    expect(repos.hebrew.markLearned('chat-shalom', new Date('2027-04-01T09:00:00Z'))).toEqual(later);
+    expect(repos.hebrew.list()).toEqual([first, later]);
+    expect(repos.hebrew.unmark('bank-atm')).toEqual(first);
+    expect(repos.hebrew.unmark('bank-atm')).toBeUndefined();
+    expect(repos.hebrew.list()).toEqual([later]);
   });
 
   it('exports the place categories', () => {

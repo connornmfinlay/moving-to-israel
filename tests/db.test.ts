@@ -20,8 +20,8 @@ describe('core database migration', () => {
 
   afterEach(() => sqlite.close());
 
-  it('creates all eight tables with columns matching the typed schema', () => {
-    expect(Object.keys(schema)).toHaveLength(8);
+  it('creates all nine tables with columns matching the typed schema', () => {
+    expect(Object.keys(schema)).toHaveLength(9);
     for (const table of Object.values(schema)) {
       const columns = sqlite.prepare(`PRAGMA table_info("${getTableName(table)}")`).all();
       expect(columns.map((column) => column.name).sort()).toEqual(
