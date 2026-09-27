@@ -1,5 +1,5 @@
 # Journal schema, repository and story logic
-Status: todo
+Status: done
 
 ## Goal
 Moving journal (feature 10): dated moments like "Got my flight", "Landed", "Got the keys".
@@ -16,3 +16,5 @@ Moving journal (feature 10): dated moments like "Got my flight", "Landed", "Got 
 
 ## Out of scope
 - UI, photos
+
+- NOTE: Journal repo test lives in tests/repos.test.ts to reuse the real-SQLite harness; logic tests in tests/journal.test.ts. task-detail.test.tsx timed out once under load (flaky 5s timeout).
