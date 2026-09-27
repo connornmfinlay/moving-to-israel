@@ -1,4 +1,4 @@
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { daysUntil } from '../logic/dates';
 import { type Milestone, milestonesFor } from '../logic/milestones';
 import { type ProgressTask, nextUp, percentReady, tasksThisWeek } from '../logic/progress';
@@ -12,6 +12,7 @@ type Props = {
   moveDate: string | null;
   tasks: readonly DashboardTask[];
   onOpenTask: (id: number) => void;
+  onOpenSettings?: () => void;
   now?: Date;
 };
 
@@ -61,10 +62,15 @@ function MilestoneSection({ milestones }: { milestones: readonly Milestone[] }) 
 }
 
 /** Home dashboard: countdown, percent-ready ring, milestones, next-up and this-week task lists. */
-export function Dashboard({ moveDate, tasks, onOpenTask, now = new Date() }: Props) {
+export function Dashboard({ moveDate, tasks, onOpenTask, onOpenSettings, now = new Date() }: Props) {
   const done = tasks.filter((task) => task.done).length;
   return (
     <ScrollView contentContainerStyle={{ alignItems: 'center', gap: 32, padding: 24 }}>
+      {onOpenSettings ? (
+        <Pressable accessibilityRole="link" onPress={onOpenSettings} style={{ alignSelf: 'flex-end' }}>
+          <Text style={{ color: '#2563eb' }}>Settings</Text>
+        </Pressable>
+      ) : null}
       <Countdown days={daysUntil(moveDate, now)} />
       <ProgressRing percent={percentReady(tasks)} />
       <Text style={{ color: '#6b7280' }}>

@@ -13,6 +13,8 @@ export const profile = sqliteTable('profile', {
   shipping: integer('shipping', { mode: 'boolean' }),
   household: text('household').$type<'alone' | 'family'>(),
   budgetTarget: integer('budget_target'),
+  // Ids of the scheduled milestone notifications, so a move-date change can cancel them.
+  milestoneNotificationIds: text('milestone_notification_ids', { mode: 'json' }).$type<string[]>().notNull().default([]),
 });
 
 export const tasks = sqliteTable('tasks', {

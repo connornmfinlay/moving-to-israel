@@ -1,0 +1,1 @@
+ALTER TABLE `profile` ADD `milestone_notification_ids` text DEFAULT '[]' NOT NULL;

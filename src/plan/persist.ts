@@ -6,6 +6,7 @@ import {
   type NewSubtask,
   type NewTask,
   type Profile,
+  type ProfileUpdate,
   type Task,
 } from '../db/repos';
 import { type Answers, saveAnswers } from '../onboarding/questions';
@@ -53,7 +54,7 @@ export function saveOnboarding(db: Db, answers: Answers): { profile: Profile; in
 
 /**
  * Schedules a local notification for each milestone still in the future.
- * Call once, when the plan is first persisted, to avoid duplicate notifications.
+ * Use syncMilestones to also cancel previous notifications and store the new ids.
  * Returns the ids of the notifications that were scheduled.
  */
 export async function scheduleMilestones(
@@ -68,4 +69,39 @@ export async function scheduleMilestones(
     if (id) ids.push(id);
   }
   return ids;
+}
+
+type ProfileStore = { update(id: number, values: ProfileUpdate): Profile | undefined };
+
+/**
+ * Cancels the profile's stored milestone notifications, schedules fresh ones for
+ * `profile.moveDate` and stores the new ids. Returns the updated profile.
+ */
+export async function syncMilestones(
+  repo: ProfileStore,
+  reminders: Pick<Reminders, 'schedule' | 'cancel'>,
+  profile: Profile,
+  now: Date = new Date(),
+): Promise<Profile> {
+  for (const id of profile.milestoneNotificationIds) await reminders.cancel(id);
+  const ids = await scheduleMilestones(reminders, profile.moveDate, now);
+  return repo.update(profile.id, { milestoneNotificationIds: ids }) ?? { ...profile, milestoneNotificationIds: ids };
+}
+
+export type SettingsValues = Omit<ProfileUpdate, 'milestoneNotificationIds' | 'budgetTarget'>;
+
+/**
+ * Saves edited profile answers without touching the plan. When the move date
+ * changes, old milestone notifications are cancelled and new ones stored.
+ */
+export async function saveSettings(
+  repo: ProfileStore,
+  reminders: Pick<Reminders, 'schedule' | 'cancel'>,
+  current: Profile,
+  values: SettingsValues,
+  now: Date = new Date(),
+): Promise<Profile> {
+  const updated = repo.update(current.id, values) ?? current;
+  if (values.moveDate === undefined || values.moveDate === current.moveDate) return updated;
+  return syncMilestones(repo, reminders, updated, now);
 }

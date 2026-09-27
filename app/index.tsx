@@ -25,5 +25,12 @@ export default function Home() {
     }, []),
   );
 
-  return <Dashboard moveDate={moveDate} tasks={tasks} onOpenTask={(id) => router.push(`/tasks/${id}`)} />;
+  return (
+    <Dashboard
+      moveDate={moveDate}
+      tasks={tasks}
+      onOpenTask={(id) => router.push(`/tasks/${id}`)}
+      onOpenSettings={() => router.push('/settings')}
+    />
+  );
 }

@@ -1,5 +1,5 @@
 # Settings screen: edit profile and move date
-Status: todo
+Status: done
 
 ## Goal
 The move date and onboarding answers cannot be changed after onboarding, and milestone notification ids are discarded (task 014 note). Add a settings screen that edits them and keeps milestone notifications in sync.

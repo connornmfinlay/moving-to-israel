@@ -1,0 +1,63 @@
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Text } from 'react-native';
+import { Settings, type SettingsForm } from '../src/components/Settings';
+import { getDatabase } from '../src/db/client';
+import { createProfileRepository, type Profile } from '../src/db/repos';
+import { reminders } from '../src/notifications';
+import { saveSettings } from '../src/plan/persist';
+
+function toForm(profile: Profile): SettingsForm {
+  return {
+    name: profile.name,
+    moveDate: profile.moveDate ?? undefined,
+    movingFrom: profile.movingFrom ?? undefined,
+    destinationCity: profile.destinationCity ?? undefined,
+    occupation: profile.occupation ?? undefined,
+    makingAliyah: profile.makingAliyah ?? undefined,
+    hasPets: profile.hasPets ?? undefined,
+    shipping: profile.shipping ?? undefined,
+    household: profile.household ?? undefined,
+  };
+}
+
+export default function SettingsScreen() {
+  const [profile, setProfile] = useState<Profile | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      getDatabase()
+        .then((db) => {
+          if (active) setProfile(createProfileRepository(db).list()[0] ?? null);
+        })
+        .catch((error) => console.error('Failed to load settings', error));
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+
+  const save = useCallback(
+    async (values: SettingsForm) => {
+      if (!profile) return;
+      const db = await getDatabase();
+      const updated = await saveSettings(createProfileRepository(db), reminders, profile, {
+        name: values.name,
+        moveDate: values.moveDate ?? null,
+        movingFrom: values.movingFrom ?? null,
+        destinationCity: values.destinationCity ?? null,
+        occupation: values.occupation ?? null,
+        makingAliyah: values.makingAliyah ?? null,
+        hasPets: values.hasPets ?? null,
+        shipping: values.shipping ?? null,
+        household: values.household ?? null,
+      });
+      setProfile(updated);
+    },
+    [profile],
+  );
+
+  if (!profile) return <Text style={{ padding: 24 }}>Loading...</Text>;
+  return <Settings key={profile.id} initial={toForm(profile)} onSave={save} />;
+}

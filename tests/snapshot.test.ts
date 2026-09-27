@@ -17,6 +17,7 @@ const me: ProfileRow = {
   shipping: true,
   household: 'alone',
   budgetTarget: null,
+  milestoneNotificationIds: [],
 };
 
 const task = (id: number, done: boolean, deadline: string | null = null): TaskRow => ({
