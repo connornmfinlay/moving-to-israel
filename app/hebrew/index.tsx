@@ -1,18 +1,19 @@
-import { Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Hebrew } from '../../src/components/Hebrew';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { HebrewHub, type HebrewHubTarget } from '../../src/components/HebrewHub';
 import { getDatabase } from '../../src/db/client';
-import { createHebrewLearnedRepository, createProfileRepository, createTaskRepository, type Db } from '../../src/db/repos';
+import { createHebrewProgressRepository, createProfileRepository, createTaskRepository } from '../../src/db/repos';
 import type { HebrewTopic } from '../../src/hebrew/phrases';
+import { loadHebrewState, type HebrewState } from '../../src/hebrew/store';
 import { currentTopics } from '../../src/logic/hebrew';
-
-function learnedSet(db: Db): Set<string> {
-  return new Set(createHebrewLearnedRepository(db).list().map((row) => row.phraseId));
-}
+import { dueReviewCount, localDate } from '../../src/logic/hebrewPractice';
 
 export default function HebrewScreen() {
+  const router = useRouter();
+  const seeded = useRef(false);
   const [topics, setTopics] = useState<HebrewTopic[] | null>(null);
-  const [learned, setLearned] = useState<Set<string>>(new Set());
+  const [state, setState] = useState<HebrewState>({ progress: [], streak: 0 });
+  const today = localDate();
 
   useFocusEffect(
     useCallback(() => {
@@ -20,34 +21,42 @@ export default function HebrewScreen() {
       getDatabase()
         .then((db) => {
           if (!active) return;
+          if (!seeded.current) {
+            createHebrewProgressRepository(db).seedFromLearned(today);
+            seeded.current = true;
+          }
           const moveDate = createProfileRepository(db).list()[0]?.moveDate ?? null;
           const openCategories = createTaskRepository(db).list()
             .filter((task) => !task.done).map((task) => task.category);
           setTopics(currentTopics(moveDate, openCategories));
-          setLearned(learnedSet(db));
+          setState(loadHebrewState(db, today));
         })
-        .catch((error) => console.error('Failed to load Hebrew phrases', error));
+        .catch((error) => console.error('Failed to load Hebrew progress', error));
       return () => {
         active = false;
       };
-    }, []),
+    }, [today]),
   );
 
-  const toggle = useCallback((phraseId: string, markLearned: boolean) => {
-    getDatabase()
-      .then((db) => {
-        const repo = createHebrewLearnedRepository(db);
-        if (markLearned) repo.markLearned(phraseId);
-        else repo.unmark(phraseId);
-        setLearned(learnedSet(db));
-      })
-      .catch((error) => console.error('Failed to update learned phrase', error));
-  }, []);
+  const open = useCallback((target: HebrewHubTarget) => {
+    if (target.kind === 'review') router.push('/hebrew/practice?mode=flashcards');
+    else if (target.kind === 'topic') router.push(`/hebrew/topic/${target.topic}`);
+    else if (target.mode === 'typing' || target.mode === 'alphabet') router.push(`/hebrew/${target.mode}`);
+    else router.push(`/hebrew/practice?mode=${target.mode}`);
+  }, [router]);
 
   return (
     <>
       <Stack.Screen options={{ title: 'Hebrew' }} />
-      {topics ? <Hebrew currentTopics={topics} learnedIds={learned} onToggleLearned={toggle} /> : null}
+      {topics ? (
+        <HebrewHub
+          currentTopics={topics}
+          progress={state.progress}
+          dueCount={dueReviewCount(state.progress, today)}
+          streak={state.streak}
+          onOpen={open}
+        />
+      ) : null}
     </>
   );
 }
