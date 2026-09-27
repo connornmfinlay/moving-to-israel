@@ -7,7 +7,7 @@ export interface Env {
 }
 
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
-const MODEL = 'claude-opus-5';
+const MODEL = 'claude-opus-5-5';
 const [WINDOW_MS, MAX_PER_WINDOW, MAX_BODY] = [60_000, 10, 32_000];
 const hits = new Map<string, { start: number; count: number }>();
 
@@ -38,10 +38,66 @@ const SUGGEST_TOOL = {
   },
 };
 
-const SYSTEM =
+// Mirrors LIFE_CATEGORIES in src/components/LifeList.tsx (the worker is deployed standalone).
+const FUN_CATEGORIES = ['places', 'restaurants', 'neighbourhoods', 'hikes', 'beaches', 'people', 'activities', 'events', 'wishes'];
+const obj = (required: string[], properties: Record<string, unknown>) =>
+  ({ type: 'object', additionalProperties: false, required, properties });
+
+const SHOW_TOOL = {
+  name: 'show_tasks',
+  description: 'Show the user existing tasks from the snapshot that match their question (e.g. "everything involving money").',
+  strict: true,
+  input_schema: obj(['refs'], {
+    refs: { type: 'array', items: { type: 'string' }, description: 'Task refs from the snapshot, e.g. "t3"' },
+  }),
+};
+
+const RESCHEDULE_TOOL = {
+  name: 'reschedule_tasks',
+  description: 'Propose new deadlines for existing tasks when the user asks to move or postpone them. The user reviews before anything changes.',
+  strict: true,
+  input_schema: obj(['changes'], {
+    changes: {
+      type: 'array',
+      items: obj(['ref', 'deadline'], {
+        ref: { type: 'string', description: 'Task ref from the snapshot' },
+        deadline: { type: 'string', description: 'New deadline, ISO date YYYY-MM-DD' },
+      }),
+    },
+  }),
+};
+
+const FUN_TOOL = {
+  name: 'suggest_fun',
+  description: "Suggest fun things to plan or look forward to in Israel, for the user's bucket list.",
+  strict: true,
+  input_schema: obj(['ideas'], {
+    ideas: {
+      type: 'array',
+      items: obj(['title', 'category'], { title: { type: 'string' }, category: { type: 'string', enum: FUN_CATEGORIES } }),
+    },
+  }),
+};
+
+const TOOLS = [SUGGEST_TOOL, SHOW_TOOL, RESCHEDULE_TOOL, FUN_TOOL];
+
+const system = (today: string) =>
   'You help one person plan a move to Israel. You get a JSON snapshot of their tasks and timeline ' +
-  'and a question. Answer briefly, and always call suggest_tasks with any new tasks (empty list if none). ' +
-  'Do not repeat tasks already in the snapshot.';
+  `and a question. Today is ${today}. Answer briefly. Each task in the snapshot has a ref such as "t1"; ` +
+  'always refer to tasks by that ref in tool calls, never by title or any other id. ' +
+  'Only call the tools that fit the question: suggest_tasks for new tasks they may be forgetting ' +
+  '(never repeat tasks already in the snapshot), show_tasks to point at existing tasks, ' +
+  'reschedule_tasks to propose new deadlines for existing tasks, suggest_fun for fun things to plan. ' +
+  'If none fit, just answer in text.';
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Refs the app put on snapshot tasks; model output naming any other ref is dropped. */
+function knownRefs(snap: object): Set<string> {
+  const tasks = (snap as { tasks?: unknown }).tasks;
+  const refs = Array.isArray(tasks) ? tasks.map((t) => (t as { ref?: unknown } | null)?.ref) : [];
+  return new Set(refs.filter((r): r is string => typeof r === 'string'));
+}
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -72,7 +128,7 @@ export async function handle(req: Request, env: Env, fetchImpl: Fetch = fetch, n
     return json({ error: 'bad_request' }, 400);
   }
 
-  type Block = { type: string; name?: string; text?: string; input?: { suggestions?: unknown[] } };
+  type Block = { type: string; name?: string; text?: string; input?: Record<string, unknown> };
   let msg: { stop_reason?: string; content?: Block[] } | null;
   try {
     const res = await fetchImpl('https://api.anthropic.com/v1/messages', {
@@ -80,8 +136,8 @@ export async function handle(req: Request, env: Env, fetchImpl: Fetch = fetch, n
       headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY,
         'anthropic-version': '2023-06-01', 'anthropic-beta': 'server-side-fallback-2026-07-01' },
       body: JSON.stringify({
-        model: MODEL, max_tokens: 16000, fallbacks: 'default', system: SYSTEM,
-        tools: [SUGGEST_TOOL], tool_choice: { type: 'auto' },
+        model: MODEL, max_tokens: 16000, fallbacks: 'default', system: system(new Date(now).toISOString().slice(0, 10)),
+        tools: TOOLS, tool_choice: { type: 'auto' },
         messages: [{ role: 'user', content: `Snapshot:\n${JSON.stringify(snap)}\n\nQuestion: ${body.question}` }],
       }),
     });
@@ -93,8 +149,29 @@ export async function handle(req: Request, env: Env, fetchImpl: Fetch = fetch, n
   if (msg?.stop_reason === 'refusal') return json({ error: 'refused' }, 422);
   const content = Array.isArray(msg?.content) ? msg.content : [];
   const text = content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
-  const tool = content.find((b) => b.type === 'tool_use' && b.name === SUGGEST_TOOL.name);
-  return json({ answer: text, suggestions: tool?.input?.suggestions ?? [] });
+  const list = (tool: string, key: string): unknown[] => {
+    const v = content.find((b) => b.type === 'tool_use' && b.name === tool)?.input?.[key];
+    return Array.isArray(v) ? v : [];
+  };
+  const refs = knownRefs(snap);
+  const shown = list(SHOW_TOOL.name, 'refs').filter((r): r is string => typeof r === 'string' && refs.has(r));
+  const reschedules = list(RESCHEDULE_TOOL.name, 'changes').flatMap((c) => {
+    const { ref, deadline } = (c ?? {}) as { ref?: unknown; deadline?: unknown };
+    return typeof ref === 'string' && refs.has(ref) && typeof deadline === 'string' && ISO_DAY.test(deadline)
+      ? [{ ref, deadline }] : [];
+  });
+  const fun = list(FUN_TOOL.name, 'ideas').flatMap((i) => {
+    const { title, category } = (i ?? {}) as { title?: unknown; category?: unknown };
+    return typeof title === 'string' && title.trim() && typeof category === 'string' && FUN_CATEGORIES.includes(category)
+      ? [{ title, category }] : [];
+  });
+  return json({
+    answer: text,
+    suggestions: list(SUGGEST_TOOL.name, 'suggestions'),
+    shown,
+    reschedules,
+    fun,
+  });
 }
 
 export default { fetch: (req: Request, env: Env) => handle(req, env) };

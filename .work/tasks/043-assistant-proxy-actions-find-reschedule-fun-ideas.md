@@ -1,5 +1,5 @@
 # Assistant proxy: actions for find, reschedule and fun ideas
-Status: todo
+Status: done
 
 ## Goal
 Moving assistant (feature 11) needs more than suggestions: "Show me everything involving money", "Move non-essential tasks until after next weekend", "Give me three fun things to plan".
@@ -16,3 +16,5 @@ Moving assistant (feature 11) needs more than suggestions: "Show me everything i
 
 ## Out of scope
 - App client/UI changes
+
+- NOTE: Proxy drops show/reschedule refs not present in snapshot.tasks[].ref, so the app (task 044) must send refs or those lists will be empty. Today's date is UTC-based; the client could send a local date if that matters.
