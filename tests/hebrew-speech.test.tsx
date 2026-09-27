@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as Speech from 'expo-speech';
 import type { ReactTestInstance } from 'react-test-renderer';
 import { Dashboard } from '../src/components/Dashboard';
-import { Hebrew } from '../src/components/Hebrew';
+import { HebrewTopic } from '../src/components/HebrewTopic';
 import { SpeakButton } from '../src/components/SpeakButton';
 import { PHRASES } from '../src/hebrew/phrases';
 import { hasHebrewVoice, resetHebrewVoiceCache, speakHebrew } from '../src/hebrew/speech';
@@ -82,16 +82,16 @@ function insideAccessibleParent(node: ReactTestInstance): boolean {
 }
 
 describe('SpeakButton placement', () => {
-  it('is reachable on Hebrew phrase cards and a disabled tap does not toggle the card', async () => {
+  it('is reachable on Hebrew phrase cards and a disabled tap does nothing', async () => {
     mocked.getAvailableVoicesAsync.mockResolvedValueOnce([]);
-    const onToggleLearned = jest.fn();
-    await render(<Hebrew currentTopics={['banking']} learnedIds={new Set()} onToggleLearned={onToggleLearned} />);
+    const onPractise = jest.fn();
+    await render(<HebrewTopic topic="banking" progress={[]} onPractise={onPractise} />);
     await screen.findAllByText('No Hebrew voice on this device');
     const buttons = screen.getAllByLabelText('Play pronunciation');
     expect(buttons).toHaveLength(PHRASES.banking.length);
     expect(insideAccessibleParent(buttons[0])).toBe(false);
     await fireEvent.press(buttons[0]);
-    expect(onToggleLearned).not.toHaveBeenCalled();
+    expect(onPractise).not.toHaveBeenCalled();
     expect(mocked.speak).not.toHaveBeenCalled();
   });
 

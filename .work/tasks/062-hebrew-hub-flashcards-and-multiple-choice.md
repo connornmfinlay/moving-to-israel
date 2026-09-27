@@ -1,5 +1,5 @@
 # Hebrew hub, flashcards and multiple choice
-Status: todo
+Status: done
 
 ## Goal
 Turn the Hebrew screen into a learning hub with spaced-repetition practice.
