@@ -1,5 +1,5 @@
 # Hebrew typing trainer
-Status: todo
+Status: done
 
 ## Goal
 The user asked for typing learning: learn to type Hebrew (keyboard layout) and practise producing Hebrew words by typing.
@@ -18,3 +18,5 @@ The user asked for typing learning: learn to type Hebrew (keyboard layout) and p
 
 ## Out of scope
 - Hub links (062), dashboard (065)
+
+- NOTE: kb-lesson-N ids live in hebrew_progress alongside phrase ids; dashboards/stats (065) counting progress rows should filter them out.
