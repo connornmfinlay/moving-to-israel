@@ -1,5 +1,5 @@
 # Moving timeline phase logic
-Status: todo
+Status: done
 
 ## Goal
 Pure logic for the visual moving timeline (feature 4): Now -> 3 months -> 1 month -> 2 weeks -> final week -> Moving Day -> Week 1 -> Month 1 -> Month 3.
@@ -15,3 +15,5 @@ Pure logic for the visual moving timeline (feature 4): Now -> 3 months -> 1 mont
 
 ## Out of scope
 - UI
+
+- NOTE: tests/milestones.test.tsx 'shows milestones with done and upcoming state' failed once when run alone with timeline.test.ts, passed on reruns; possibly flaky.
