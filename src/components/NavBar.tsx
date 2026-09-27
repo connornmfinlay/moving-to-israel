@@ -1,18 +1,24 @@
 import { Pressable, Text, View } from 'react-native';
+import { MORE_ITEMS } from './MoreHub';
 
-export type NavRoute = '/' | '/tasks' | '/life' | '/budget' | '/forgetting';
+export type NavRoute = '/' | '/tasks' | '/life' | '/forgetting' | '/more';
 
 export const NAV_ITEMS: { label: string; route: NavRoute }[] = [
   { label: 'Home', route: '/' },
   { label: 'Tasks', route: '/tasks' },
   { label: 'Bucket list', route: '/life' },
-  { label: 'Budget', route: '/budget' },
   { label: 'Assistant', route: '/forgetting' },
+  { label: 'More', route: '/more' },
 ];
+
+function matches(pathname: string, route: string): boolean {
+  return pathname === route || pathname.startsWith(`${route}/`);
+}
 
 export function isActive(pathname: string, route: NavRoute): boolean {
   if (route === '/') return pathname === '/';
-  return pathname === route || pathname.startsWith(`${route}/`);
+  if (route === '/more') return [route, ...MORE_ITEMS.map((item) => item.route)].some((r) => matches(pathname, r));
+  return matches(pathname, route);
 }
 
 export function NavBar({ pathname, onNavigate }: { pathname: string; onNavigate: (route: NavRoute) => void }) {
