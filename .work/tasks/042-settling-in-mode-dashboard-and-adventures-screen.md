@@ -1,5 +1,5 @@
 # Settling In mode dashboard and adventures screen
-Status: todo
+Status: done
 
 ## Goal
 After arrival the app switches to Settling In mode.
