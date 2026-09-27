@@ -43,6 +43,19 @@ describe('home dashboard', () => {
     expect(onOpenHebrew).toHaveBeenCalled();
   });
 
+  it('shows Hebrew streak and reviews due with a Practise button', async () => {
+    const onPractise = jest.fn();
+    const phrase = { id: 'x', hebrew: 'שלום', transliteration: 'shalom', english: 'Hello' };
+    await render(
+      <Dashboard moveDate={null} tasks={[]} now={now} onOpenTask={noop} phraseOfTheDay={phrase}
+        hebrewStreak={5} reviewsDue={3} onPractise={onPractise} />,
+    );
+    expect(screen.getByLabelText('5 day streak')).toBeTruthy();
+    expect(screen.getByText('3 reviews due')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Practise' }));
+    expect(onPractise).toHaveBeenCalled();
+  });
+
   it('labels moving day and past moves', async () => {
     await render(<Countdown days={0} />);
     expect(screen.getByText('Today')).toBeTruthy();

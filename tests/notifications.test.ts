@@ -1,4 +1,7 @@
-import { type NotificationsApi, REMINDER_CHANNEL_ID, type SetupApi, configureNotifications, createReminders } from '../src/notifications';
+import {
+  type NotificationsApi, REMINDER_CHANNEL_ID, type SetupApi, configureNotifications, createReminders, hebrewReminderBody,
+  parseTime, syncHebrewReminder,
+} from '../src/notifications';
 
 const now = new Date('2026-09-25T10:00:00Z');
 const future = '2026-10-01T09:00:00.000Z';
@@ -90,5 +93,43 @@ describe('configureNotifications', () => {
     await configureNotifications(api as unknown as SetupApi, 'ios');
     expect(api.setNotificationHandler).toHaveBeenCalledTimes(1);
     expect(api.setNotificationChannelAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe('daily Hebrew reminder', () => {
+  function fakeDaily() {
+    return { scheduleDaily: jest.fn(async () => 'daily-1'), cancel: jest.fn(async () => {}) };
+  }
+
+  it('schedules a daily repeating notification at the given time', async () => {
+    const api = mockApi({ granted: true, canAskAgain: true });
+    const id = await createReminders(asApi(api), () => now).scheduleDaily({ hour: 19, minute: 5, heading: 'H', body: 'B' });
+    expect(id).toBe('notif-1');
+    const request = api.scheduleNotificationAsync.mock.calls[0][0];
+    expect(request.trigger).toMatchObject({ type: 'daily', hour: 19, minute: 5, channelId: REMINDER_CHANNEL_ID });
+  });
+
+  it('turning on schedules with the due count, turning off cancels', async () => {
+    const api = fakeDaily();
+    expect(await syncHebrewReminder(api, null, { enabled: true, time: '19:00' }, 4)).toBe('daily-1');
+    expect(api.scheduleDaily).toHaveBeenCalledWith({
+      hour: 19, minute: 0, heading: 'Hebrew practice', body: 'Keep your streak going — 4 reviews waiting',
+    });
+    expect(await syncHebrewReminder(api, 'daily-1', { enabled: false, time: '19:00' }, 4)).toBeNull();
+    expect(api.cancel).toHaveBeenLastCalledWith('daily-1');
+    expect(api.scheduleDaily).toHaveBeenCalledTimes(1);
+  });
+
+  it('changing the time cancels and reschedules', async () => {
+    const api = fakeDaily();
+    await syncHebrewReminder(api, 'old', { enabled: true, time: '07:30' }, 0);
+    expect(api.cancel).toHaveBeenCalledWith('old');
+    expect(api.scheduleDaily).toHaveBeenCalledWith(expect.objectContaining({ hour: 7, minute: 30, body: hebrewReminderBody(0) }));
+  });
+
+  it('parses only valid 24-hour times', () => {
+    expect(parseTime('09:45')).toEqual({ hour: 9, minute: 45 });
+    expect(parseTime('24:00')).toBeNull();
+    expect(parseTime('7:3')).toBeNull();
   });
 });

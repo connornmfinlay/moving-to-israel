@@ -3,12 +3,18 @@ import { useCallback, useState } from 'react';
 import { Text } from 'react-native';
 import { Settings, type SettingsForm } from '../src/components/Settings';
 import { getDatabase } from '../src/db/client';
-import { createProfileRepository, createTaskRepository, type Profile } from '../src/db/repos';
-import { reminders } from '../src/notifications';
+import {
+  createHebrewProgressRepository, createProfileRepository, createTaskRepository, type Profile,
+} from '../src/db/repos';
+import { reviewsDue } from '../src/logic/srs';
+import { type HebrewReminderSetting, reminders, syncHebrewReminder } from '../src/notifications';
 import { newPlanTasks } from '../src/plan/diff';
 import type { GeneratedTask } from '../src/plan/generate';
 import { addPlanTasks, saveSettings } from '../src/plan/persist';
 import { Screen, typography } from '../src/ui';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const localDay = (now: Date) => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
 function toForm(profile: Profile): SettingsForm {
   return {
@@ -72,6 +78,24 @@ export default function SettingsScreen() {
     [profile],
   );
 
+  const changeHebrewReminder = useCallback(
+    async (next: HebrewReminderSetting): Promise<HebrewReminderSetting> => {
+      if (!profile) return next;
+      const db = await getDatabase();
+      const due = reviewsDue(createHebrewProgressRepository(db).list(), localDay(new Date()));
+      const id = await syncHebrewReminder(reminders, profile.hebrewReminderNotificationId, next, due);
+      const enabled = next.enabled && id !== null;
+      const updated = createProfileRepository(db).update(profile.id, {
+        hebrewReminderEnabled: enabled,
+        hebrewReminderTime: next.time,
+        hebrewReminderNotificationId: id,
+      });
+      if (updated) setProfile(updated);
+      return { enabled, time: next.time };
+    },
+    [profile],
+  );
+
   const addTasks = useCallback(async (tasks: GeneratedTask[]) => {
     addPlanTasks(await getDatabase(), tasks);
   }, []);
@@ -82,5 +106,14 @@ export default function SettingsScreen() {
         <Text style={typography.callout}>Loading...</Text>
       </Screen>
     );
-  return <Settings key={profile.id} initial={toForm(profile)} onSave={save} onAddTasks={addTasks} />;
+  return (
+    <Settings
+      key={profile.id}
+      initial={toForm(profile)}
+      onSave={save}
+      onAddTasks={addTasks}
+      hebrewReminder={{ enabled: profile.hebrewReminderEnabled, time: profile.hebrewReminderTime }}
+      onChangeHebrewReminder={changeHebrewReminder}
+    />
+  );
 }

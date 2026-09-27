@@ -1,4 +1,4 @@
-import { addDays, dueItems, INTERVALS, isLearned, review, streak, type SrsState } from '../src/logic/srs';
+import { addDays, dueItems, INTERVALS, isLearned, review, reviewsDue, streak, type SrsState } from '../src/logic/srs';
 
 const today = '2027-03-10';
 const state = (box: number, dueDate: string, extra: Partial<SrsState> = {}): SrsState =>
@@ -69,6 +69,14 @@ describe('dueItems', () => {
     const queue = dueItems(ids, rows, today, { newPerDay: 0, maxReviews: 10 });
     expect(queue).not.toContain('d');
     expect(queue).not.toContain('gone');
+  });
+});
+
+describe('reviewsDue', () => {
+  it('counts rows due today or earlier', () => {
+    const rows = [{ dueDate: '2026-09-01' }, { dueDate: '2026-09-10' }, { dueDate: '2026-09-11' }];
+    expect(reviewsDue(rows, '2026-09-10')).toBe(2);
+    expect(reviewsDue([], '2026-09-10')).toBe(0);
   });
 });
 

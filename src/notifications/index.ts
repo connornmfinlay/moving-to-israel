@@ -20,6 +20,8 @@ export type Reminder = {
   heading?: string;
 };
 
+export type DailyReminder = { hour: number; minute: number; heading: string; body: string };
+
 /**
  * Local-only task reminders. Permission is requested the first time a reminder
  * is scheduled, never at startup. Scheduling returns the notification id to
@@ -47,8 +49,18 @@ export function createReminders(api: NotificationsApi = Notifications, now: () =
     if (id) await api.cancelScheduledNotificationAsync(id);
   }
 
+  /** Schedules a notification repeating every day at local `hour`:`minute`. */
+  async function scheduleDaily({ hour, minute, heading, body }: DailyReminder): Promise<string | null> {
+    if (!(await ensurePermission())) return null;
+    return api.scheduleNotificationAsync({
+      content: { title: heading, body },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute, channelId: REMINDER_CHANNEL_ID },
+    });
+  }
+
   return {
     schedule,
+    scheduleDaily,
     cancel,
     /** Cancels `previousId` (if any) and schedules `next` (if given). */
     async replace(previousId: string | null | undefined, next: Reminder | null): Promise<string | null> {
@@ -87,3 +99,32 @@ export async function configureNotifications(
 }
 
 export const reminders = createReminders();
+
+/** Parses a local 24-hour "HH:MM" time, or returns null. */
+export function parseTime(time: string): { hour: number; minute: number } | null {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time.trim());
+  return match ? { hour: Number(match[1]), minute: Number(match[2]) } : null;
+}
+
+export function hebrewReminderBody(reviewsDue: number): string {
+  if (reviewsDue <= 0) return 'Time for a few minutes of Hebrew practice.';
+  return `Keep your streak going — ${reviewsDue} review${reviewsDue === 1 ? '' : 's'} waiting`;
+}
+
+export type HebrewReminderSetting = { enabled: boolean; time: string };
+
+/**
+ * Cancels the previous daily Hebrew reminder and, when enabled with a valid time, schedules a new one.
+ * Returns the new notification id, or null when off or it could not be scheduled.
+ */
+export async function syncHebrewReminder(
+  api: Pick<Reminders, 'scheduleDaily' | 'cancel'>,
+  previousId: string | null | undefined,
+  { enabled, time }: HebrewReminderSetting,
+  reviewsDue: number,
+): Promise<string | null> {
+  await api.cancel(previousId);
+  const at = enabled ? parseTime(time) : null;
+  if (!at) return null;
+  return api.scheduleDaily({ ...at, heading: 'Hebrew practice', body: hebrewReminderBody(reviewsDue) });
+}

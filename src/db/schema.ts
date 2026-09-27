@@ -22,6 +22,10 @@ export const profile = sqliteTable('profile', {
   budgetTarget: integer('budget_target'),
   // Ids of the scheduled milestone notifications, so a move-date change can cancel them.
   milestoneNotificationIds: text('milestone_notification_ids', { mode: 'json' }).$type<string[]>().notNull().default([]),
+  hebrewReminderEnabled: integer('hebrew_reminder_enabled', { mode: 'boolean' }).notNull().default(false),
+  /** Local HH:MM for the daily Hebrew practice reminder. */
+  hebrewReminderTime: text('hebrew_reminder_time').notNull().default('19:00'),
+  hebrewReminderNotificationId: text('hebrew_reminder_notification_id'),
 });
 
 export const tasks = sqliteTable('tasks', {
