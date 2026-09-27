@@ -8,6 +8,7 @@ import { reminders } from '../src/notifications';
 import { newPlanTasks } from '../src/plan/diff';
 import type { GeneratedTask } from '../src/plan/generate';
 import { addPlanTasks, saveSettings } from '../src/plan/persist';
+import { Screen, typography } from '../src/ui';
 
 function toForm(profile: Profile): SettingsForm {
   return {
@@ -75,6 +76,11 @@ export default function SettingsScreen() {
     addPlanTasks(await getDatabase(), tasks);
   }, []);
 
-  if (!profile) return <Text style={{ padding: 24 }}>Loading...</Text>;
+  if (!profile)
+    return (
+      <Screen>
+        <Text style={typography.callout}>Loading...</Text>
+      </Screen>
+    );
   return <Settings key={profile.id} initial={toForm(profile)} onSave={save} onAddTasks={addTasks} />;
 }

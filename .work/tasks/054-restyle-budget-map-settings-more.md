@@ -1,5 +1,5 @@
 # Restyle Budget, Map, Settings and More hub
-Status: todo
+Status: done
 
 ## Goal
 Apply the design system from task 050 to the utility screens.
@@ -20,3 +20,5 @@ Apply the design system from task 050 to the utility screens.
 - Behaviour changes, new features, dark mode
 - Changing test assertions other than where visible text/structure legitimately changed
 
+
+- NOTE: Added optional accessibilityLabel to ui/Chip and accessibilityRole ('button'|'link') to ui/ListRow so existing a11y labels/roles are preserved; no test changes.
