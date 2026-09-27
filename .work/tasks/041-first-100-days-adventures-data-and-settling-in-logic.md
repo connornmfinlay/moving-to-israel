@@ -1,5 +1,5 @@
 # First 100 Days: adventures data and settling-in logic
-Status: todo
+Status: done
 
 ## Goal
 Data and logic for Settling In mode (feature 8).
