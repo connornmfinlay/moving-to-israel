@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import { isCalendarDate } from '../logic/dates';
+import { type HebrewReminderSetting, parseTime } from '../notifications';
 import type { GeneratedTask } from '../plan/generate';
 import { type Answers, visibleQuestions, withoutHidden } from '../onboarding/questions';
 import { Button, Card, Chip, colors, Screen, SectionHeader, spacing, TextField, typography } from '../ui';
@@ -13,6 +14,11 @@ type Props = {
   onSave: (values: SettingsForm) => void | GeneratedTask[] | Promise<void | GeneratedTask[]>;
   /** Adds the tasks the user confirmed from the offer. */
   onAddTasks?: (tasks: GeneratedTask[]) => void | Promise<void>;
+  hebrewReminder?: HebrewReminderSetting;
+  /** Applies a reminder change immediately; may resolve to the setting actually saved. */
+  onChangeHebrewReminder?: (
+    next: HebrewReminderSetting,
+  ) => void | HebrewReminderSetting | Promise<void | HebrewReminderSetting>;
 };
 
 const textFields = [
@@ -28,13 +34,34 @@ function trimmed(value: string | undefined): string | undefined {
 }
 
 /** Edits the profile and onboarding answers. Rejects invalid move dates inline. */
-export function Settings({ initial, onSave, onAddTasks }: Props) {
+export function Settings({ initial, onSave, onAddTasks, hebrewReminder, onChangeHebrewReminder }: Props) {
   const [form, setForm] = useState<SettingsForm>(initial);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [offer, setOffer] = useState<GeneratedTask[]>([]);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
+  const [reminder, setReminder] = useState<HebrewReminderSetting>(hebrewReminder ?? { enabled: false, time: '19:00' });
+  const [reminderTime, setReminderTime] = useState(reminder.time);
+  const [reminderError, setReminderError] = useState<string | null>(null);
+
+  async function changeReminder(next: HebrewReminderSetting) {
+    setReminder(next);
+    setReminderError(null);
+    try {
+      const saved = (await onChangeHebrewReminder?.(next)) ?? next;
+      setReminder(saved);
+      if (next.enabled && !saved.enabled) setReminderError('Allow notifications to get a daily reminder.');
+    } catch (e) {
+      setReminderError(e instanceof Error ? e.message : 'Could not update the reminder.');
+    }
+  }
+
+  function changeReminderTime(value: string) {
+    setReminderTime(value);
+    if (!parseTime(value)) return setReminderError('Enter a time as HH:MM, e.g. 19:00.');
+    void changeReminder({ ...reminder, time: value.trim() });
+  }
 
   function change(values: Partial<SettingsForm>) {
     setForm((current) => ({ ...current, ...values }));
@@ -127,6 +154,34 @@ export function Settings({ initial, onSave, onAddTasks }: Props) {
           ) : null,
         )}
       </Card>
+      {onChangeHebrewReminder ? (
+        <>
+          <SectionHeader title="Hebrew" />
+          <Card style={{ gap: spacing.md }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+              <Text style={{ ...typography.body, flex: 1 }}>Daily Hebrew reminder</Text>
+              <Switch
+                accessibilityLabel="Daily Hebrew reminder"
+                value={reminder.enabled}
+                onValueChange={(enabled) => changeReminder({ ...reminder, enabled })}
+                trackColor={{ true: colors.primary, false: colors.border }}
+              />
+            </View>
+            {reminder.enabled ? (
+              <TextField
+                label="Reminder time"
+                accessibilityLabel="Reminder time"
+                value={reminderTime}
+                onChangeText={changeReminderTime}
+                placeholder="HH:MM"
+                error={reminderError ?? undefined}
+              />
+            ) : reminderError ? (
+              <Text style={{ ...typography.callout, color: colors.danger }}>{reminderError}</Text>
+            ) : null}
+          </Card>
+        </>
+      ) : null}
       {error ? <Text style={{ ...typography.callout, color: colors.danger }}>{error}</Text> : null}
       {status ? <Text style={{ ...typography.callout, color: colors.success }}>{status}</Text> : null}
       <Button title="Save" onPress={save} loading={saving} size="lg" />

@@ -75,6 +75,11 @@ export function dueItems(
   return [...due, ...fresh];
 }
 
+/** Number of already-seen items due for review on or before `today` (new items not counted). */
+export function reviewsDue(progressRows: readonly Pick<SrsState, 'dueDate'>[], today: string): number {
+  return progressRows.filter((row) => row.dueDate <= today).length;
+}
+
 export interface ActivityDay {
   date: string;
   reviews: number;

@@ -1,5 +1,5 @@
 # Hebrew dashboard card and daily practice reminder
-Status: todo
+Status: done
 
 ## Goal
 Keep the habit going: show Hebrew progress on Home and offer a daily reminder.
@@ -14,3 +14,5 @@ Keep the habit going: show Hebrew progress on Home and offer a daily reminder.
 
 ## Out of scope
 - Push notifications
+
+- NOTE: Reminder body's due count is fixed when the reminder is scheduled (on toggle or time change), so it can go stale. Could re-sync the reminder after practice sessions or on app start.

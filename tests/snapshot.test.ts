@@ -23,6 +23,9 @@ const me: ProfileRow = {
   willDrive: true,
   budgetTarget: null,
   milestoneNotificationIds: [],
+  hebrewReminderEnabled: false,
+  hebrewReminderTime: '19:00',
+  hebrewReminderNotificationId: null,
 };
 
 const task = (id: number, done: boolean, deadline: string | null = null): TaskRow => ({

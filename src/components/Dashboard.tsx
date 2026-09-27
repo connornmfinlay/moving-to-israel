@@ -6,7 +6,7 @@ import { type Milestone, milestonesFor } from '../logic/milestones';
 import { type ProgressTask, nextUp, percentReady, tasksThisWeek } from '../logic/progress';
 import { SETTLING_IN_DAYS, settlingDay } from '../logic/settling';
 import type { Phrase } from '../hebrew/phrases';
-import { Card, Icon, type IconName, colors, radii, Screen, shadow, spacing, typography } from '../ui';
+import { Button, Card, Icon, type IconName, colors, radii, Screen, shadow, spacing, typography } from '../ui';
 import { type AdventureItem, adventureCount } from './Adventures';
 import { Countdown } from './Countdown';
 import { ProgressRing } from './ProgressRing';
@@ -25,6 +25,10 @@ type Props = {
   onOpenTimeline?: () => void;
   phraseOfTheDay?: Phrase | null;
   onOpenHebrew?: () => void;
+  /** Hebrew practice stats shown on the phrase card when given. */
+  hebrewStreak?: number;
+  reviewsDue?: number;
+  onPractise?: () => void;
   onAsk?: (question: string) => void;
   adventures?: readonly AdventureItem[];
   onOpenAdventures?: () => void;
@@ -142,7 +146,32 @@ function MilestoneSection({ milestones, onOpenTimeline }: { milestones: readonly
   );
 }
 
-function PhraseCard({ phrase, onPress }: { phrase: Phrase; onPress?: () => void }) {
+type PracticeStats = { streak?: number; due?: number; onPractise?: () => void };
+
+function PracticeRow({ streak, due, onPractise }: PracticeStats) {
+  if (streak === undefined && due === undefined && !onPractise) return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs }}>
+      {streak !== undefined ? (
+        <View
+          accessibilityLabel={`${streak} day streak`}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xxs }}
+        >
+          <Icon name="flame" size={18} color={streak > 0 ? colors.warning : colors.textMuted} />
+          <Text style={{ ...typography.callout, fontWeight: '600' }}>{streak}</Text>
+        </View>
+      ) : null}
+      {due !== undefined ? (
+        <Text style={{ ...typography.callout, flex: 1 }}>{`${due} review${due === 1 ? '' : 's'} due`}</Text>
+      ) : (
+        <View style={{ flex: 1 }} />
+      )}
+      {onPractise ? <Button title="Practise" onPress={onPractise} size="sm" /> : null}
+    </View>
+  );
+}
+
+function PhraseCard({ phrase, onPress, practice }: { phrase: Phrase; onPress?: () => void; practice: PracticeStats }) {
   return (
     <View
       style={{
@@ -174,6 +203,7 @@ function PhraseCard({ phrase, onPress }: { phrase: Phrase; onPress?: () => void 
       <View style={{ alignSelf: 'flex-end' }}>
         <SpeakButton text={phrase.hebrew} />
       </View>
+      <PracticeRow {...practice} />
     </View>
   );
 }
@@ -272,7 +302,7 @@ function formatToday(now: Date): string {
  */
 export function Dashboard({
   name, moveDate, destinationCity, tasks, onOpenTask, onOpenSettings, onOpenTimeline, phraseOfTheDay, onOpenHebrew,
-  adventures = [], onOpenAdventures, onAsk, now = new Date(),
+  hebrewStreak, reviewsDue, onPractise, adventures = [], onOpenAdventures, onAsk, now = new Date(),
 }: Props) {
   const done = tasks.filter((task) => task.done).length;
   const firstName = name?.trim();
@@ -315,7 +345,13 @@ export function Dashboard({
         <AskChip label="Ask: What's left before I fly?" question="What's left before I fly?" onAsk={onAsk} />
       ) : null}
       <MilestoneSection milestones={milestonesFor(moveDate, now)} onOpenTimeline={onOpenTimeline} />
-      {phraseOfTheDay ? <PhraseCard phrase={phraseOfTheDay} onPress={onOpenHebrew} /> : null}
+      {phraseOfTheDay ? (
+        <PhraseCard
+          phrase={phraseOfTheDay}
+          onPress={onOpenHebrew}
+          practice={{ streak: hebrewStreak, due: reviewsDue, onPractise }}
+        />
+      ) : null}
       {settling ? (
         <>
           <TaskSection

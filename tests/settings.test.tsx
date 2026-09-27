@@ -147,6 +147,37 @@ describe('Settings screen', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it('turns the daily Hebrew reminder on and off', async () => {
+    const onChange = jest.fn(async (next: { enabled: boolean; time: string }) => next);
+    await render(<Settings initial={initial} onSave={jest.fn()} onChangeHebrewReminder={onChange} />);
+    expect(screen.queryByLabelText('Reminder time')).toBeNull();
+    await fireEvent(screen.getByLabelText('Daily Hebrew reminder'), 'valueChange', true);
+    expect(onChange).toHaveBeenLastCalledWith({ enabled: true, time: '19:00' });
+    expect(screen.getByLabelText('Reminder time').props.value).toBe('19:00');
+    await fireEvent(screen.getByLabelText('Daily Hebrew reminder'), 'valueChange', false);
+    expect(onChange).toHaveBeenLastCalledWith({ enabled: false, time: '19:00' });
+  });
+
+  it('reschedules when the reminder time changes to a valid time', async () => {
+    const onChange = jest.fn();
+    await render(
+      <Settings initial={initial} onSave={jest.fn()} hebrewReminder={{ enabled: true, time: '19:00' }} onChangeHebrewReminder={onChange} />,
+    );
+    await fireEvent.changeText(screen.getByLabelText('Reminder time'), '7:3');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByText('Enter a time as HH:MM, e.g. 19:00.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Reminder time'), '07:30');
+    expect(onChange).toHaveBeenCalledWith({ enabled: true, time: '07:30' });
+  });
+
+  it('switches the reminder back off when it could not be scheduled', async () => {
+    const onChange = jest.fn(async (next: { enabled: boolean; time: string }) => ({ ...next, enabled: false }));
+    await render(<Settings initial={initial} onSave={jest.fn()} onChangeHebrewReminder={onChange} />);
+    await fireEvent(screen.getByLabelText('Daily Hebrew reminder'), 'valueChange', true);
+    expect(screen.getByLabelText('Daily Hebrew reminder').props.value).toBe(false);
+    expect(screen.getByText('Allow notifications to get a daily reminder.')).toBeTruthy();
+  });
+
   it('is reachable from the dashboard', async () => {
     const onOpenSettings = jest.fn();
     await render(<Dashboard moveDate={null} tasks={[]} onOpenTask={jest.fn()} onOpenSettings={onOpenSettings} now={now} />);

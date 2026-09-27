@@ -92,6 +92,13 @@
       "when": 1790543471991,
       "tag": "0012_hebrew_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1790544076606,
+      "tag": "0013_hebrew_reminder",
+      "breakpoints": true
     }
   ]
 }
