@@ -1,4 +1,4 @@
-import { daysUntil } from './dates';
+import { daysUntil, isCalendarDate } from './dates';
 
 export type MilestoneKey = 'three-months' | 'one-month' | 'one-week' | 'moving-day' | 'first-month';
 
@@ -19,6 +19,13 @@ function shift(year: number, month: number, day: number, months: number, days: n
   const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
   target.setUTCDate(Math.min(day, lastDay) + days);
   return `${target.getUTCFullYear()}-${pad(target.getUTCMonth() + 1)}-${pad(target.getUTCDate())}`;
+}
+
+/** Shifts a YYYY-MM-DD date by months (clamping to month end), then days; null if the date is invalid. */
+export function shiftDate(date: string | null | undefined, months: number, days: number): string | null {
+  if (!isCalendarDate(date)) return null;
+  const [year, month, day] = date.split('-').map(Number);
+  return shift(year, month, day, months, days);
 }
 
 const DEFINITIONS: { key: MilestoneKey; label: string; months: number; days: number }[] = [
