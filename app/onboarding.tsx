@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Button, Text, TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { getDatabase } from '../src/db/client';
 import { createProfileRepository } from '../src/db/repos';
 import { type Answers, validateAnswer, visibleQuestions } from '../src/onboarding/questions';
 import { reminders } from '../src/notifications';
 import { saveOnboarding, syncMilestones } from '../src/plan/persist';
+import { Button, Icon, Screen, TextField, colors, radii, spacing, typography } from '../src/ui';
 
 export default function Onboarding() {
   const router = useRouter();
@@ -41,32 +42,72 @@ export default function Onboarding() {
     }
   }
 
+  const progress = (step + 1) / questions.length;
+
   return (
-    <View style={{ flex: 1, padding: 24, gap: 12 }}>
-      <Text>{`Question ${step + 1} of ${questions.length}`}</Text>
-      <Text style={{ fontSize: 18 }}>{question.prompt}</Text>
+    <Screen>
+      <View style={{ gap: spacing.xs }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={typography.overline}>{`Question ${step + 1} of ${questions.length}`}</Text>
+          {step > 0 ? (
+            <Button title="Back" icon="chevron-back" variant="ghost" size="sm" onPress={() => setStep(step - 1)} disabled={saving} />
+          ) : null}
+        </View>
+        <View style={{ height: 6, borderRadius: radii.pill, backgroundColor: colors.primaryTint, overflow: 'hidden' }}>
+          <View style={{ width: `${progress * 100}%`, height: '100%', borderRadius: radii.pill, backgroundColor: colors.primary }} />
+        </View>
+      </View>
+
+      <Text accessibilityRole="header" style={{ ...typography.largeTitle, marginTop: spacing.lg }}>
+        {question.prompt}
+      </Text>
+
       {question.kind === 'choice' ? (
-        question.options.map((option) => (
-          <Button
-            key={option.label}
-            title={`${answers[question.key] === option.value ? '* ' : ''}${option.label}`}
-            onPress={() => answer({ [question.key]: option.value })}
-          />
-        ))
+        <View style={{ gap: spacing.xs }}>
+          {question.options.map((option) => {
+            const selected = answers[question.key] === option.value;
+            return (
+              <Button
+                key={option.label}
+                title={option.label}
+                accessibilityLabel={selected ? `${option.label}, selected` : option.label}
+                icon={selected ? 'checkmark-circle' : undefined}
+                variant={selected ? 'primary' : 'secondary'}
+                size="lg"
+                onPress={() => answer({ [question.key]: option.value })}
+              />
+            );
+          })}
+        </View>
       ) : (
-        <TextInput
+        <TextField
           key={question.key}
           value={answers[question.key] ?? ''}
           onChangeText={(value) => answer({ [question.key]: value })}
           placeholder={question.kind === 'date' ? 'YYYY-MM-DD' : undefined}
-          style={{ borderWidth: 1, padding: 8 }}
+          style={{ ...typography.headline, minHeight: 52 }}
         />
       )}
-      {error ? <Text style={{ color: 'red' }}>{error}</Text> : null}
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        {step > 0 ? <Button title="Back" onPress={() => setStep(step - 1)} disabled={saving} /> : null}
-        <Button title={isLast ? 'Finish' : question.required ? 'Next' : 'Next / Skip'} onPress={next} disabled={saving} />
+
+      {error ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+          <Icon name="alert-circle" size={18} color={colors.danger} />
+          <Text accessibilityRole="alert" style={{ ...typography.callout, color: colors.danger, flex: 1 }}>
+            {error}
+          </Text>
+        </View>
+      ) : null}
+
+      <View style={{ gap: spacing.xs, marginTop: spacing.lg }}>
+        <Button
+          title={isLast ? 'Finish' : 'Continue'}
+          icon={isLast ? 'checkmark' : 'arrow-forward'}
+          size="lg"
+          loading={saving}
+          onPress={() => void next()}
+        />
+        {question.required ? null : <Button title="Skip" variant="ghost" onPress={() => void next()} disabled={saving} />}
       </View>
-    </View>
+    </Screen>
   );
 }

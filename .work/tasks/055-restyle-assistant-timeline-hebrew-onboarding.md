@@ -1,5 +1,5 @@
 # Restyle Assistant, Timeline, Hebrew and Onboarding
-Status: todo
+Status: done
 
 ## Goal
 Apply the design system from task 050 to the remaining screens.
