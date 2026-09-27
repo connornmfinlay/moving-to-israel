@@ -17,6 +17,13 @@ describe('home dashboard', () => {
     expect(screen.getByText('2 of 4 tasks done')).toBeTruthy();
   });
 
+  it('greets by name only when one is set', async () => {
+    await render(<Dashboard name="Dana" moveDate={null} tasks={[]} now={now} onOpenTask={noop} />);
+    expect(screen.getByText('Shalom, Dana!')).toBeTruthy();
+    await render(<Dashboard name="" moveDate={null} tasks={[]} now={now} onOpenTask={noop} />);
+    expect(screen.queryByText(/Shalom/)).toBeNull();
+  });
+
   it('renders sensibly with zero tasks and no move date', async () => {
     await render(<Dashboard moveDate={null} tasks={[]} now={now} onOpenTask={noop} />);
     expect(screen.getByText('0%')).toBeTruthy();

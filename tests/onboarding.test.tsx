@@ -32,26 +32,27 @@ function makeRepo() {
 }
 
 const full: Answers = {
-  moveDate: '2027-03-01', movingFrom: ' London ', destinationCity: 'Tel Aviv', occupation: 'work',
+  name: ' Dana ', moveDate: '2027-03-01', movingFrom: ' London ', destinationCity: 'Tel Aviv', occupation: 'work',
   makingAliyah: true, hasPets: false, shipping: true, household: 'family',
 };
 
 describe('onboarding questions', () => {
-  it('asks every required topic, starting with the moving date', () => {
+  it('asks every required topic, starting with an optional first name', () => {
     expect(QUESTIONS.map((q) => q.key)).toEqual([
-      'moveDate', 'movingFrom', 'destinationCity', 'occupation',
+      'name', 'moveDate', 'movingFrom', 'destinationCity', 'occupation',
       'makingAliyah', 'hasPets', 'shipping', 'household',
     ]);
   });
 
   it('requires a valid moving date and nothing else', () => {
-    const [dateQuestion, ...rest] = QUESTIONS;
+    const dateQuestion = QUESTIONS.find((q) => q.key === 'moveDate')!;
+    const rest = QUESTIONS.filter((q) => q !== dateQuestion);
     expect(validateAnswer(dateQuestion, {})).toBe('Moving date is required.');
     expect(validateAnswer(dateQuestion, { moveDate: '  ' })).toBe('Moving date is required.');
     expect(validateAnswer(dateQuestion, { moveDate: 'next spring' })).toMatch(/valid date/);
     expect(validateAnswer(dateQuestion, { moveDate: '2027-03-01' })).toBeNull();
     for (const q of rest) expect(validateAnswer(q, {})).toBeNull();
-    expect(firstInvalid({})).toEqual({ index: 0, error: 'Moving date is required.' });
+    expect(firstInvalid({})).toEqual({ index: 1, error: 'Moving date is required.' });
     expect(firstInvalid({ moveDate: '2027-03-01' })).toBeNull();
   });
 
@@ -60,7 +61,8 @@ describe('onboarding questions', () => {
       name: '', moveDate: '2027-03-01', movingFrom: null, destinationCity: null, occupation: null,
       makingAliyah: null, hasPets: null, shipping: null, household: null,
     });
-    expect(toProfile(full)).toMatchObject({ movingFrom: 'London', makingAliyah: true, hasPets: false });
+    expect(toProfile({ moveDate: '2027-03-01', name: '   ' }).name).toBe('');
+    expect(toProfile(full)).toMatchObject({ name: 'Dana', movingFrom: 'London', makingAliyah: true, hasPets: false });
   });
 });
 
@@ -70,7 +72,7 @@ describe('saving onboarding answers', () => {
     expect(needsOnboarding(repo.list())).toBe(true);
     const saved = saveAnswers(repo, full);
     expect(repo.list()).toEqual([saved]);
-    expect(saved).toMatchObject({ ...full, movingFrom: 'London' });
+    expect(saved).toMatchObject({ ...full, name: 'Dana', movingFrom: 'London' });
     expect(needsOnboarding(repo.list())).toBe(false);
     sqlite.close();
   });
@@ -88,6 +90,7 @@ describe('saving onboarding answers', () => {
     const saved = saveAnswers(repo, { moveDate: '2027-04-01', household: 'alone' });
     expect(saved).toMatchObject({ id: existing.id, name: 'Me', moveDate: '2027-04-01', household: 'alone' });
     expect(repo.list()).toHaveLength(1);
+    expect(saveAnswers(repo, { name: 'Avi', moveDate: '2027-04-01' }).name).toBe('Avi');
     sqlite.close();
   });
 });

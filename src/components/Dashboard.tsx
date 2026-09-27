@@ -9,6 +9,7 @@ import { TaskRow, type TaskRowTask } from './TaskRow';
 type DashboardTask = ProgressTask & TaskRowTask;
 
 type Props = {
+  name?: string | null;
   moveDate: string | null;
   tasks: readonly DashboardTask[];
   onOpenTask: (id: number) => void;
@@ -63,14 +64,18 @@ function MilestoneSection({ milestones }: { milestones: readonly Milestone[] }) 
 }
 
 /** Home dashboard: countdown, percent-ready ring, milestones, next-up and this-week task lists. */
-export function Dashboard({ moveDate, tasks, onOpenTask, onOpenSettings, onOpenTimeline, now = new Date() }: Props) {
+export function Dashboard({ name, moveDate, tasks, onOpenTask, onOpenSettings, onOpenTimeline, now = new Date() }: Props) {
   const done = tasks.filter((task) => task.done).length;
+  const firstName = name?.trim();
   return (
     <ScrollView contentContainerStyle={{ alignItems: 'center', gap: 32, padding: 24 }}>
       {onOpenSettings ? (
         <Pressable accessibilityRole="link" onPress={onOpenSettings} style={{ alignSelf: 'flex-end' }}>
           <Text style={{ color: '#2563eb' }}>Settings</Text>
         </Pressable>
+      ) : null}
+      {firstName ? (
+        <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '600' }}>{`Shalom, ${firstName}!`}</Text>
       ) : null}
       <Countdown days={daysUntil(moveDate, now)} />
       <ProgressRing percent={percentReady(tasks)} />

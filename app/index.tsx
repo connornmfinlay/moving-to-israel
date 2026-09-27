@@ -6,6 +6,7 @@ import { type Task, createProfileRepository, createTaskRepository } from '../src
 
 export default function Home() {
   const router = useRouter();
+  const [name, setName] = useState<string | null>(null);
   const [moveDate, setMoveDate] = useState<string | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
 
@@ -15,7 +16,9 @@ export default function Home() {
       getDatabase()
         .then((db) => {
           if (!active) return;
-          setMoveDate(createProfileRepository(db).list()[0]?.moveDate ?? null);
+          const profile = createProfileRepository(db).list()[0];
+          setName(profile?.name ?? null);
+          setMoveDate(profile?.moveDate ?? null);
           setTasks(createTaskRepository(db).list());
         })
         .catch((error) => console.error('Failed to load dashboard', error));
@@ -27,6 +30,7 @@ export default function Home() {
 
   return (
     <Dashboard
+      name={name}
       moveDate={moveDate}
       tasks={tasks}
       onOpenTask={(id) => router.push(`/tasks/${id}`)}

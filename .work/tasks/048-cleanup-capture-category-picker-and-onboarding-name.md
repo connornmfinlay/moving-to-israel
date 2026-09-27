@@ -1,5 +1,5 @@
 # Cleanup: capture category picker and onboarding name
-Status: todo
+Status: done
 
 ## Goal
 Close task 005 and 016 notes.

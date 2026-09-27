@@ -2,6 +2,7 @@ import type { NewProfile, Profile } from '../db/repos/profile';
 import { isCalendarDate } from '../logic/dates';
 
 export type Answers = {
+  name?: string;
   moveDate?: string;
   movingFrom?: string;
   destinationCity?: string;
@@ -18,7 +19,7 @@ type Option<K extends QuestionKey> = { label: string; value: NonNullable<Answers
 
 export type Question =
   | { key: 'moveDate'; prompt: string; kind: 'date'; required: true }
-  | { key: 'movingFrom' | 'destinationCity'; prompt: string; kind: 'text'; required: false }
+  | { key: 'name' | 'movingFrom' | 'destinationCity'; prompt: string; kind: 'text'; required: false }
   | { [K in QuestionKey]: { key: K; prompt: string; kind: 'choice'; required: false; options: Option<K>[] } }[
       'occupation' | 'makingAliyah' | 'hasPets' | 'shipping' | 'household'
     ];
@@ -29,6 +30,7 @@ const yesNo = [
 ];
 
 export const QUESTIONS: Question[] = [
+  { key: 'name', prompt: "What's your first name? (optional)", kind: 'text', required: false },
   { key: 'moveDate', prompt: 'When are you moving? (YYYY-MM-DD)', kind: 'date', required: true },
   { key: 'movingFrom', prompt: 'Where are you moving from?', kind: 'text', required: false },
   { key: 'destinationCity', prompt: 'Which city in Israel are you moving to?', kind: 'text', required: false },
@@ -77,7 +79,7 @@ function text(value: string | undefined): string | null {
 
 export function toProfile(answers: Answers): NewProfile {
   return {
-    name: '',
+    name: text(answers.name) ?? '',
     moveDate: answers.moveDate?.trim() ?? null,
     movingFrom: text(answers.movingFrom),
     destinationCity: text(answers.destinationCity),
@@ -103,8 +105,9 @@ export function saveAnswers(repo: ProfileSaver, answers: Answers): Profile {
   const values = toProfile(answers);
   const existing = repo.list()[0];
   if (existing) {
-    const { name: _name, ...rest } = values;
-    return repo.update(existing.id, rest) ?? existing;
+    // Keep the stored name when this run skipped the question.
+    const { name, ...rest } = values;
+    return repo.update(existing.id, name ? values : rest) ?? existing;
   }
   return repo.create(values);
 }
