@@ -130,6 +130,15 @@ describe('proxy worker', () => {
     expect(body).toEqual({ answer: 'These two.', suggestions: [], shown: ['t1', 't2'], reschedules: [], fun: [] });
   });
 
+  it('reads refs from the app snapshot openTasks and doneTasks', async () => {
+    const f = claudeReply([
+      { type: 'tool_use', id: 'tu_1', name: 'show_tasks', input: { refs: ['t1', 't2', 't3'] } },
+    ]);
+    const appSnap = { openTasks: [{ ref: 't1', title: 'A' }], doneTasks: [{ ref: 't2', title: 'B' }] };
+    const body = await (await handle(req({ snapshot: appSnap, question: 'q' }), env, f, nextNow())).json();
+    expect(body.shown).toEqual(['t1', 't2']);
+  });
+
   it('returns reschedules, dropping unknown refs and bad dates', async () => {
     const f = claudeReply([
       { type: 'tool_use', id: 'tu_1', name: 'reschedule_tasks', input: { changes: [

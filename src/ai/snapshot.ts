@@ -3,9 +3,11 @@ import type { profile, tasks } from '../db/schema';
 type ProfileRow = typeof profile.$inferSelect;
 type TaskRow = typeof tasks.$inferSelect;
 
-export type SnapshotTask = Pick<TaskRow, 'title' | 'category' | 'deadline'>;
+/** `ref` is a per-snapshot handle ("t1", "t2", ...) the AI uses to point at tasks; never a DB id. */
+export type SnapshotTask = Pick<TaskRow, 'title' | 'category' | 'deadline'> & { ref: string };
 
 export type Snapshot = {
+  today: string;
   moveDate: string | null;
   circumstances: Pick<
     ProfileRow,
@@ -21,15 +23,29 @@ export type Snapshot = {
   doneTasks: SnapshotTask[];
 };
 
-// Minimal context sent to the AI. Allow-list only: notes, links, reminders,
-// ids, name and photos are never included.
-export function buildSnapshot(me: ProfileRow | null, taskRows: TaskRow[]): Snapshot {
-  const toTask = (t: TaskRow): SnapshotTask => ({
-    title: t.title,
-    category: t.category,
-    deadline: t.deadline ?? null,
-  });
-  return {
+// ref -> task id, kept in memory on device only; a WeakMap entry is never serialised with the snapshot.
+const refMaps = new WeakMap<Snapshot, ReadonlyMap<string, number>>();
+
+/** Task ids behind the refs of a snapshot built by buildSnapshot (empty for any other object). */
+export function snapshotRefs(snapshot: Snapshot): ReadonlyMap<string, number> {
+  return refMaps.get(snapshot) ?? new Map();
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const localDay = (now: Date) => `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+// Minimal context sent to the AI. Allow-list only: task title, category, deadline and a
+// per-snapshot ref; profile circumstances; move date; today's local date. Notes, links,
+// reminders, DB ids, name and photos are never included.
+export function buildSnapshot(me: ProfileRow | null, taskRows: TaskRow[], now: Date = new Date()): Snapshot {
+  const refs = new Map<string, number>();
+  const toTask = (t: TaskRow): SnapshotTask => {
+    const ref = `t${refs.size + 1}`;
+    refs.set(ref, t.id);
+    return { ref, title: t.title, category: t.category, deadline: t.deadline ?? null };
+  };
+  const snapshot: Snapshot = {
+    today: localDay(now),
     moveDate: me?.moveDate ?? null,
     circumstances: {
       movingFrom: me?.movingFrom ?? null,
@@ -43,4 +59,6 @@ export function buildSnapshot(me: ProfileRow | null, taskRows: TaskRow[]): Snaps
     openTasks: taskRows.filter((t) => !t.done).map(toTask),
     doneTasks: taskRows.filter((t) => t.done).map(toTask),
   };
+  refMaps.set(snapshot, refs);
+  return snapshot;
 }

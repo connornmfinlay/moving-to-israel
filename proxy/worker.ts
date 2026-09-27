@@ -94,8 +94,9 @@ const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Refs the app put on snapshot tasks; model output naming any other ref is dropped. */
 function knownRefs(snap: object): Set<string> {
-  const tasks = (snap as { tasks?: unknown }).tasks;
-  const refs = Array.isArray(tasks) ? tasks.map((t) => (t as { ref?: unknown } | null)?.ref) : [];
+  const s = snap as { tasks?: unknown; openTasks?: unknown; doneTasks?: unknown };
+  const tasks = [s.tasks, s.openTasks, s.doneTasks].flatMap((l) => (Array.isArray(l) ? l : []));
+  const refs = tasks.map((t) => (t as { ref?: unknown } | null)?.ref);
   return new Set(refs.filter((r): r is string => typeof r === 'string'));
 }
 

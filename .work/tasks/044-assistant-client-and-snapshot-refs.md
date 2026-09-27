@@ -1,5 +1,5 @@
 # Assistant client and snapshot refs
-Status: todo
+Status: done
 
 ## Goal
 App side of task 043's response format.
@@ -16,3 +16,5 @@ App side of task 043's response format.
 
 ## Out of scope
 - New UI
+
+- NOTE: Changed proxy/worker.ts knownRefs to also read snapshot.openTasks/doneTasks (it only read snapshot.tasks, so every app ref was dropped); test added in proxy/test/worker.test.ts.

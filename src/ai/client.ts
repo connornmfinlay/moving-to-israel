@@ -1,9 +1,19 @@
 import { isCalendarDate } from '../logic/dates';
+import { LIFE_CATEGORIES, type LifeCategory } from '../components/LifeList';
 import { CATEGORIES, type Category } from '../plan/templates';
-import type { Snapshot } from './snapshot';
+import { type Snapshot, type SnapshotTask, snapshotRefs } from './snapshot';
 
 export type Suggestion = { title: string; category: Category; deadline: string | null; notes: string | null };
-export type AiAnswer = { answer: string; suggestions: Suggestion[] };
+export type Reschedule = { taskId: number; title: string; from: string | null; to: string };
+export type FunIdea = { title: string; category: LifeCategory };
+export type AiAnswer = {
+  answer: string;
+  suggestions: Suggestion[];
+  /** Task ids the AI pointed at. */
+  shown: number[];
+  reschedules: Reschedule[];
+  fun: FunIdea[];
+};
 
 export type AiErrorKind = 'config' | 'offline' | 'unauthorized' | 'rate_limited' | 'refused' | 'server';
 
@@ -30,6 +40,44 @@ function toSuggestion(raw: unknown): Suggestion | null {
   return { title, category, deadline, notes };
 }
 
+type RefTask = { id: number; task: SnapshotTask };
+
+/** Resolves proxy refs back to local tasks; refs not in this snapshot resolve to null. */
+function refResolver(snapshot: Snapshot): (ref: unknown) => RefTask | null {
+  const ids = snapshotRefs(snapshot);
+  const byRef = new Map([...snapshot.openTasks, ...snapshot.doneTasks].map((t) => [t.ref, t]));
+  return (ref) => {
+    if (typeof ref !== 'string') return null;
+    const id = ids.get(ref);
+    const task = byRef.get(ref);
+    return id !== undefined && task ? { id, task } : null;
+  };
+}
+
+function toShown(raw: unknown[], resolve: ReturnType<typeof refResolver>): number[] {
+  const ids = raw.map((r) => resolve(r)?.id).filter((id): id is number => id !== undefined);
+  return [...new Set(ids)];
+}
+
+function toReschedule(raw: unknown, resolve: ReturnType<typeof refResolver>): Reschedule | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const hit = resolve(r.ref);
+  if (!hit || typeof r.deadline !== 'string' || !isCalendarDate(r.deadline)) return null;
+  return { taskId: hit.id, title: hit.task.title, from: hit.task.deadline ?? null, to: r.deadline };
+}
+
+function toFun(raw: unknown): FunIdea | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const f = raw as Record<string, unknown>;
+  const title = typeof f.title === 'string' ? f.title.trim() : '';
+  if (!title || !(LIFE_CATEGORIES as readonly unknown[]).includes(f.category)) return null;
+  return { title, category: f.category as LifeCategory };
+}
+
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const present = <T>(v: T | null): v is T => v !== null;
+
 function errorKind(status: number): AiErrorKind {
   if (status === 401) return 'unauthorized';
   if (status === 429) return 'rate_limited';
@@ -54,16 +102,19 @@ export function createAiClient(opts: { url?: string; token?: string; fetchImpl?:
         throw new AiError('offline');
       }
       if (!res.ok) throw new AiError(errorKind(res.status));
-      let body: { answer?: unknown; suggestions?: unknown };
+      let body: { answer?: unknown; suggestions?: unknown; shown?: unknown; reschedules?: unknown; fun?: unknown };
       try {
         body = await res.json();
       } catch {
         throw new AiError('server');
       }
-      const suggestions = Array.isArray(body?.suggestions) ? body.suggestions : [];
+      const resolve = refResolver(snapshot);
       return {
         answer: typeof body?.answer === 'string' ? body.answer : '',
-        suggestions: suggestions.map(toSuggestion).filter((s): s is Suggestion => s !== null),
+        suggestions: arr(body?.suggestions).map(toSuggestion).filter(present),
+        shown: toShown(arr(body?.shown), resolve),
+        reschedules: arr(body?.reschedules).map((r) => toReschedule(r, resolve)).filter(present),
+        fun: arr(body?.fun).map(toFun).filter(present),
       };
     },
   };

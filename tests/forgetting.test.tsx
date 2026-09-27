@@ -1,9 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { type AiClient, AiError, createAiClient } from '../src/ai/client';
-import type { Snapshot } from '../src/ai/snapshot';
+import { buildSnapshot, type Snapshot } from '../src/ai/snapshot';
 import { ForgettingView } from '../src/components/Forgetting';
 
 const snapshot: Snapshot = {
+  today: '2026-09-27',
   moveDate: '2027-03-01',
   circumstances: {
     movingFrom: 'UK', destinationCity: 'Tel Aviv', occupation: null,
@@ -46,7 +47,63 @@ describe('ai client', () => {
         { title: 'Open bank', category: 'banking', deadline: 'soon', notes: '  ' },
       ] })));
     const result = await createAiClient({ url: 'u', token: 't', fetchImpl }).ask(snapshot, 'q');
-    expect(result).toEqual({ answer: '', suggestions: [{ title: 'Open bank', category: 'home-admin', deadline: null, notes: null }] });
+    expect(result).toEqual({
+      answer: '',
+      suggestions: [{ title: 'Open bank', category: 'home-admin', deadline: null, notes: null }],
+      shown: [],
+      reschedules: [],
+      fun: [],
+    });
+  });
+
+  const row = (id: number, title: string, done: boolean, deadline: string | null) => ({
+    id, title, category: 'banking', deadline, notes: 'secret', links: [], reminderAt: null,
+    reminderNotificationId: null, done,
+  });
+  const withRefs = () => buildSnapshot(null, [
+    row(41, 'Open bank account', false, '2026-10-01'),
+    row(7, 'Pay deposit', true, null),
+  ]);
+  const reply = (body: object) => jest.fn(async () => new Response(JSON.stringify(body), { status: 200 }));
+
+  it('maps shown and rescheduled refs to local task ids, dropping unknown refs and bad dates', async () => {
+    const snap = withRefs();
+    const fetchImpl = reply({
+      answer: 'ok',
+      shown: ['t1', 't2', 't9', 't1', 3],
+      reschedules: [
+        { ref: 't1', deadline: '2026-10-12' },
+        { ref: 't2', deadline: '2026-02-30' },
+        { ref: 't9', deadline: '2026-10-12' },
+        { ref: 't2', deadline: 'soon' },
+        null,
+      ],
+    });
+    const result = await createAiClient({ url: 'u', token: 't', fetchImpl }).ask(snap, 'q');
+    expect(result.shown).toEqual([41, 7]);
+    expect(result.reschedules).toEqual([{ taskId: 41, title: 'Open bank account', from: '2026-10-01', to: '2026-10-12' }]);
+    const sent = (fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body as string;
+    expect(sent).toContain('"ref":"t1"');
+    expect(sent).not.toMatch(/41|secret|"id"/);
+  });
+
+  it('drops refs when the snapshot has no local ref map', async () => {
+    const copy = JSON.parse(JSON.stringify(withRefs())) as Snapshot;
+    const fetchImpl = reply({ shown: ['t1'], reschedules: [{ ref: 't1', deadline: '2026-10-12' }] });
+    const result = await createAiClient({ url: 'u', token: 't', fetchImpl }).ask(copy, 'q');
+    expect(result.shown).toEqual([]);
+    expect(result.reschedules).toEqual([]);
+  });
+
+  it('keeps fun ideas with bucket-list categories only', async () => {
+    const fetchImpl = reply({ fun: [
+      { title: ' Hike Masada ', category: 'hikes' },
+      { title: 'Shuk', category: 'markets' },
+      { title: '  ', category: 'beaches' },
+      'x',
+    ] });
+    const result = await createAiClient({ url: 'u', token: 't', fetchImpl }).ask(snapshot, 'q');
+    expect(result.fun).toEqual([{ title: 'Hike Masada', category: 'hikes' }]);
   });
 
   it.each([
