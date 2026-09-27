@@ -73,3 +73,10 @@ export const places = sqliteTable('places', {
   longitude: real('longitude').notNull(),
   notes: text('notes'),
 });
+
+export const journalEntries = sqliteTable('journal_entries', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  date: text('date').notNull(),
+  title: text('title').notNull(),
+  body: text('body'),
+});

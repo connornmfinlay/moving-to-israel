@@ -6,7 +6,7 @@ import * as schema from '../src/db/schema';
 import {
   createProfileRepository, createTaskRepository, createSubtaskRepository,
   createMilestoneRepository, createBucketItemRepository, createBudgetItemRepository,
-  createPlaceRepository, PLACE_CATEGORIES,
+  createPlaceRepository, PLACE_CATEGORIES, createJournalRepository,
 } from '../src/db/repos';
 
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite') as typeof import('node:sqlite');
@@ -34,7 +34,7 @@ describe('repositories with real in-memory SQLite', () => {
       profile: createProfileRepository(db), tasks: createTaskRepository(db),
       subtasks: createSubtaskRepository(db), milestones: createMilestoneRepository(db),
       bucket: createBucketItemRepository(db), budget: createBudgetItemRepository(db),
-      places: createPlaceRepository(db),
+      places: createPlaceRepository(db), journal: createJournalRepository(db),
     };
   }
 
@@ -182,6 +182,22 @@ describe('repositories with real in-memory SQLite', () => {
     expect(repos.places.list()).toEqual([second]);
     expect(repos.places.update(first.id, { name: 'Missing' })).toBeUndefined();
     expect(repos.places.delete(first.id)).toBeUndefined();
+  });
+
+  it('creates, lists by date then id, updates, and deletes journal entries', () => {
+    const landed = repos.journal.create({ date: '2027-03-10', title: 'Landed' });
+    const flight = repos.journal.create({ date: '2027-01-05', title: 'Got my flight', body: 'TLV' });
+    const keys = repos.journal.create({ date: '2027-03-10', title: 'Got the keys' });
+    expect(landed.body).toBeNull();
+    expect(repos.journal.list()).toEqual([flight, landed, keys]);
+    expect(repos.journal.update(flight.id, { date: '2027-04-01', body: null }))
+      .toEqual({ ...flight, date: '2027-04-01', body: null });
+    expect(repos.journal.list().map((entry) => entry.title))
+      .toEqual(['Landed', 'Got the keys', 'Got my flight']);
+    expect(repos.journal.update(landed.id, {})).toEqual(landed);
+    expect(repos.journal.delete(landed.id)?.id).toBe(landed.id);
+    expect(repos.journal.update(landed.id, { title: 'Missing' })).toBeUndefined();
+    expect(repos.journal.delete(landed.id)).toBeUndefined();
   });
 
   it('exports the place categories', () => {
