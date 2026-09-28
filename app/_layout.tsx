@@ -60,6 +60,7 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: colors.background },
         }}
       >
+        <Stack.Screen name="index" options={{ title: 'Moving to Israel' }} />
         <Stack.Screen name="onboarding" options={{ title: 'Welcome', gestureEnabled: false }} />
       </Stack>
       {pathname !== '/onboarding' ? <NavBar pathname={pathname} onNavigate={(route) => router.navigate(route)} /> : null}
