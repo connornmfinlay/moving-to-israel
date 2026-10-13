@@ -1,13 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { keyForLetter } from '../hebrew/keyboard';
 import { HEBREW_TOPICS, PHRASES, type Phrase } from '../hebrew/phrases';
-import { checkAnswer, finalFormHint, type AnswerCheck, type DiffChar } from '../logic/hebrewText';
+import { checkAnswer, finalFormHint, normalizeHebrew, type AnswerCheck, type DiffChar } from '../logic/hebrewText';
 import { dueItems, type Grade, type SrsState } from '../logic/srs';
 import {
+  DEFAULT_TEST_DURATION,
   EMPTY_STATS,
   HINTED_DRILLS,
   KEYBOARD_LESSONS,
+  TEST_DURATIONS,
   addStats,
   cpm,
   diffAccuracy,
@@ -16,17 +18,21 @@ import {
   lessonPassed,
   mostMissed,
   passedLessons,
+  scoreTypingTest,
   statsAccuracy,
+  typingTestWords,
   wpm,
   accuracy as ratio,
   type KeyboardLesson,
+  type TestWord,
   type TypingStats,
+  type TypingTestScore,
 } from '../logic/typing';
 import { Badge, Button, Card, Chip, SectionHeader, Screen, colors, radii, spacing, typography } from '../ui';
 import { HebrewKeyboard } from './HebrewKeyboard';
 import { SpeakButton } from './SpeakButton';
 
-export type TypingMode = 'lessons' | 'copy' | 'translate';
+export type TypingMode = 'lessons' | 'copy' | 'translate' | 'test';
 export type InputMode = 'onscreen' | 'system';
 
 export type ProgressRow = SrsState & { itemId: string };
@@ -54,6 +60,7 @@ type Props = {
 const rtl = { writingDirection: 'rtl', textAlign: 'right' } as const;
 const ALL_PHRASES: Phrase[] = HEBREW_TOPICS.flatMap((topic) => PHRASES[topic]);
 const PHRASE_BY_ID = new Map(ALL_PHRASES.map((p) => [p.id, p]));
+const ALL_HEBREW = ALL_PHRASES.map((p) => p.hebrew);
 const IOS_TIP = 'Tip: add Hebrew in iOS Settings > General > Keyboard > Keyboards, then tap the globe key to switch.';
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -475,19 +482,190 @@ function TranslateTyping({
   );
 }
 
+// ---------- Timed typing test ----------
+
+const TEST_TICK_MS = 200;
+/** Words shown at a time; the run pages forward as the typist reaches the end of a page. */
+const TEST_PAGE = 12;
+
+interface TestResult {
+  score: TypingTestScore;
+  /** Best WPM for this duration before this run, if there was one. */
+  previousBest: number | undefined;
+}
+
+function TypingTest({
+  input,
+  now,
+  best,
+  onDone,
+}: {
+  input: InputMode;
+  now: () => number;
+  best: Readonly<Record<number, number>>;
+  onDone: (duration: number, score: TypingTestScore) => void;
+}) {
+  const [duration, setDuration] = useState<number>(DEFAULT_TEST_DURATION);
+  const [attempt, setAttempt] = useState(0);
+  const [typed, setTyped] = useState('');
+  const [done, setDone] = useState<TestWord[]>([]);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  const [result, setResult] = useState<TestResult | null>(null);
+  const words = useMemo(() => typingTestWords(ALL_HEBREW, attempt), [attempt]);
+  const durationMs = duration * 1000;
+  const current = words[done.length % words.length];
+  const running = startedAt !== null && result === null;
+
+  const finish = () => {
+    const score = scoreTypingTest(done, durationMs);
+    setResult({ score, previousBest: best[duration] });
+    if (score.totalWords > 0) onDone(duration, score);
+  };
+  // The timer effect must not restart on every keystroke, so it reaches the latest `finish` through a ref.
+  const finishRef = useRef(finish);
+  useEffect(() => {
+    finishRef.current = finish;
+  });
+
+  useEffect(() => {
+    if (!running || startedAt === null) return;
+    const timer = setInterval(() => {
+      const ms = now() - startedAt;
+      setElapsed(ms);
+      if (ms >= durationMs) {
+        clearInterval(timer);
+        finishRef.current();
+      }
+    }, TEST_TICK_MS);
+    return () => clearInterval(timer);
+  }, [running, startedAt, durationMs, now]);
+
+  const reset = (seconds: number) => {
+    setDuration(seconds);
+    setAttempt((a) => a + 1);
+    setTyped('');
+    setDone([]);
+    setStartedAt(null);
+    setElapsed(0);
+    setResult(null);
+  };
+  const change = (value: string) => {
+    if (result || value === typed) return;
+    if (startedAt === null) setStartedAt(now());
+    const space = value.search(/\s/);
+    if (space === -1) return setTyped(value);
+    // Space submits the word, right or wrong; there is no going back to it.
+    const word = normalizeHebrew(value.slice(0, space));
+    if (word !== '') setDone((d) => [...d, { expected: current, typed: word }]);
+    setTyped('');
+  };
+
+  const durationChips = (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+      {TEST_DURATIONS.map((seconds) => (
+        <Chip
+          key={seconds}
+          label={`${seconds}s`}
+          selected={duration === seconds}
+          onPress={() => (result ? reset(seconds) : setDuration(seconds))}
+        />
+      ))}
+    </View>
+  );
+
+  if (result) {
+    const { score, previousBest } = result;
+    const missed = mostMissed(score.stats.missed);
+    const bestNow = Math.max(previousBest ?? 0, score.wpm);
+    return (
+      <Card>
+        <View style={{ gap: spacing.sm }}>
+          <Text style={typography.overline}>{`${duration}s test result`}</Text>
+          <View style={{ flexDirection: 'row' }}>
+            <Stat label="WPM" value={String(score.wpm)} />
+            <Stat label="Raw CPM" value={String(score.cpm)} />
+          </View>
+          <View style={{ flexDirection: 'row' }}>
+            <Stat label="Accuracy" value={pct(score.accuracy)} />
+            <Stat label="Words" value={`${score.correctWords}/${score.totalWords}`} />
+          </View>
+          <Text accessibilityLabel="Test missed letters" style={typography.callout}>
+            {missed.length ? `Most missed: ${missed.join(' ')}` : 'No missed letters.'}
+          </Text>
+          {previousBest !== undefined && score.wpm > previousBest ? (
+            <Text style={{ ...typography.headline, color: colors.success }}>New best!</Text>
+          ) : null}
+          <Text style={typography.callout}>{`Best ${duration}s this session: ${bestNow} WPM`}</Text>
+          <Button title="Try again" onPress={() => reset(duration)} />
+          <Text style={typography.overline}>Change duration</Text>
+          {durationChips}
+        </View>
+      </Card>
+    );
+  }
+
+  const pageStart = done.length - (done.length % TEST_PAGE);
+  const remaining = Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
+  return (
+    <Card>
+      <View style={{ gap: spacing.sm }}>
+        {running ? null : (
+          <>
+            <Text style={typography.callout}>
+              Type each word, then press Space to move on. A wrong word counts as an error and you cannot go back. The clock
+              starts on your first key.
+            </Text>
+            {durationChips}
+          </>
+        )}
+        <Text accessibilityLabel={`Time left ${remaining}s`} style={typography.headline}>{`${remaining}s`}</Text>
+        <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: spacing.xs }}>
+          {Array.from({ length: TEST_PAGE }, (_, k) => {
+            const i = pageStart + k;
+            const word = words[i % words.length];
+            const past = done[i];
+            const isCurrent = i === done.length;
+            return (
+              <Text
+                key={i}
+                accessibilityLabel={isCurrent ? `Current word ${word}` : undefined}
+                testID={past ? (past.typed === past.expected ? 'test-word-correct' : 'test-word-wrong') : undefined}
+                style={{
+                  ...typography.title,
+                  paddingHorizontal: spacing.xs,
+                  borderRadius: radii.sm,
+                  backgroundColor: isCurrent ? colors.primaryTint : undefined,
+                  color: past ? (past.typed === past.expected ? colors.success : colors.danger) : colors.text,
+                }}
+              >
+                {word}
+              </Text>
+            );
+          })}
+        </View>
+        <BufferInput input={input} value={typed} onChange={change} highlight={[...current][[...typed].length] ?? ' '} />
+      </View>
+    </Card>
+  );
+}
+
 // ---------- Screen ----------
 
 const MODES: { mode: TypingMode; label: string }[] = [
   { mode: 'lessons', label: 'Keyboard lessons' },
   { mode: 'copy', label: 'Copy typing' },
   { mode: 'translate', label: 'Translate' },
+  { mode: 'test', label: 'Typing test' },
 ];
 
-/** Hebrew typing trainer: keyboard lessons, copy typing and translate typing, with a session summary. */
+/** Hebrew typing trainer: keyboard lessons, copy typing, translate typing and a timed test, with a session summary. */
 export function HebrewTyping({ progress, today, onGrade, onLessonResult, onActivity, now = Date.now }: Props) {
   const [mode, setMode] = useState<TypingMode>('lessons');
   const [input, setInput] = useState<InputMode>('onscreen');
   const [session, setSession] = useState<TypingStats>(EMPTY_STATS);
+  // Best test WPM per duration; kept here so it survives switching modes within the session.
+  const [bestWpm, setBestWpm] = useState<Record<number, number>>({});
 
   const record = (stats: TypingStats, extra: Partial<TypingActivity> = {}) => {
     setSession((s) => addStats(s, stats));
@@ -529,6 +707,17 @@ export function HebrewTyping({ progress, today, onGrade, onLessonResult, onActiv
           onAnswered={(id, grade, check, stats) => {
             record(stats, { reviews: 1, correct: check.correct ? 1 : 0 });
             onGrade(id, grade);
+          }}
+        />
+      ) : null}
+      {mode === 'test' ? (
+        <TypingTest
+          input={input}
+          now={now}
+          best={bestWpm}
+          onDone={(duration, score) => {
+            record(score.stats);
+            setBestWpm((b) => ({ ...b, [duration]: Math.max(b[duration] ?? 0, score.wpm) }));
           }}
         />
       ) : null}

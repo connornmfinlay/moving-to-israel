@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { View } from 'react-native';
 import { Card, colors, type IconName, LIST_ROW_ICON_SIZE, ListRow, Screen, SectionHeader, spacing } from '../ui';
 
-export type MoreRoute = '/budget' | '/settings' | '/map' | '/timeline' | '/journal' | '/hebrew' | '/adventures';
+export type MoreRoute = '/budget' | '/settings' | '/map' | '/timeline' | '/journal' | '/forgetting' | '/adventures';
 
 type MoreGroup = 'Plan the move' | 'Life in Israel' | 'App';
 
@@ -34,7 +34,7 @@ export const MORE_ITEMS: MoreItem[] = [
   { label: 'Map', route: '/map', description: 'Places you want to remember in Israel', group: 'Life in Israel', icon: 'map-outline', tint: TINTS.red },
   { label: 'Timeline', route: '/timeline', description: 'Your move, phase by phase', group: 'Plan the move', icon: 'git-commit-outline', tint: TINTS.blue },
   { label: 'Journal', route: '/journal', description: 'Moments from your move, as a story', group: 'Plan the move', icon: 'book-outline', tint: TINTS.amber },
-  { label: 'Hebrew', route: '/hebrew', description: 'Everyday phrases for each stage of the move', group: 'Life in Israel', icon: 'chatbubbles-outline', tint: TINTS.navy },
+  { label: 'Assistant', route: '/forgetting', description: 'Ask what you might be forgetting', group: 'Plan the move', icon: 'sparkles', tint: TINTS.navy },
   { label: 'First 100 Days', route: '/adventures', description: 'Adventures for your first 100 days in Israel', group: 'Life in Israel', icon: 'compass-outline', tint: TINTS.solidGreen },
 ];
 

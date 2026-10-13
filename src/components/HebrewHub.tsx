@@ -3,9 +3,11 @@ import { HEBREW_TOPIC_INFO, HEBREW_TOPICS, PHRASES, type HebrewTopic } from '../
 import { learnedCount, type ProgressRow } from '../logic/hebrewPractice';
 import { Badge, Button, Card, Icon, Screen, SectionHeader, colors, radii, spacing, typography, type IconName } from '../ui';
 
+export type HebrewHubMode = 'flashcards' | 'choice' | 'typing' | 'alphabet' | 'cursive';
+
 export type HebrewHubTarget =
   | { kind: 'review' }
-  | { kind: 'mode'; mode: 'flashcards' | 'choice' | 'typing' | 'alphabet' }
+  | { kind: 'mode'; mode: HebrewHubMode }
   | { kind: 'topic'; topic: HebrewTopic };
 
 type Props = {
@@ -17,11 +19,12 @@ type Props = {
   onOpen: (target: HebrewHubTarget) => void;
 };
 
-const MODES: { mode: 'flashcards' | 'choice' | 'typing' | 'alphabet'; label: string; hint: string; icon: IconName }[] = [
+const MODES: { mode: HebrewHubMode; label: string; hint: string; icon: IconName }[] = [
   { mode: 'flashcards', label: 'Flashcards', hint: 'Recall and grade yourself', icon: 'albums-outline' },
   { mode: 'choice', label: 'Multiple choice', hint: 'Pick the right meaning', icon: 'list-outline' },
-  { mode: 'typing', label: 'Typing', hint: 'Type Hebrew on the keyboard', icon: 'keypad-outline' },
+  { mode: 'typing', label: 'Typing', hint: 'Lessons, practice and timed tests', icon: 'keypad-outline' },
   { mode: 'alphabet', label: 'Alphabet', hint: 'Letters and sounds', icon: 'text-outline' },
+  { mode: 'cursive', label: 'Cursive', hint: 'Read Israeli handwriting', icon: 'pencil-outline' },
 ];
 
 function Stat({ value, label }: { value: number; label: string }) {
