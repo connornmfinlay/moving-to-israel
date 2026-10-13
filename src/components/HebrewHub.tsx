@@ -20,7 +20,7 @@ type Props = {
 const MODES: { mode: 'flashcards' | 'choice' | 'typing' | 'alphabet'; label: string; hint: string; icon: IconName }[] = [
   { mode: 'flashcards', label: 'Flashcards', hint: 'Recall and grade yourself', icon: 'albums-outline' },
   { mode: 'choice', label: 'Multiple choice', hint: 'Pick the right meaning', icon: 'list-outline' },
-  { mode: 'typing', label: 'Typing', hint: 'Type Hebrew on the keyboard', icon: 'keypad-outline' },
+  { mode: 'typing', label: 'Typing', hint: 'Lessons, practice and timed tests', icon: 'keypad-outline' },
   { mode: 'alphabet', label: 'Alphabet', hint: 'Letters and sounds', icon: 'text-outline' },
 ];
 
