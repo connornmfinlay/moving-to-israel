@@ -1,3 +1,5 @@
+import { GveretLevin_400Regular } from '@expo-google-fonts/gveret-levin';
+import { useFonts } from 'expo-font';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { Modal, Pressable } from 'react-native';
@@ -6,6 +8,7 @@ import { NAV_BAR_HEIGHT, NavBar } from '../src/components/NavBar';
 import { type Capture, QuickCapture, saveCapture } from '../src/components/QuickCapture';
 import { getDatabase } from '../src/db/client';
 import { createBucketItemRepository, createProfileRepository, createTaskRepository } from '../src/db/repos';
+import { CURSIVE_FONT } from '../src/hebrew/cursive';
 import { configureNotifications } from '../src/notifications';
 import { needsOnboarding } from '../src/onboarding/questions';
 import { colors, Icon, shadow, spacing } from '../src/ui';
@@ -17,6 +20,8 @@ export default function RootLayout() {
   const router = useRouter();
   const pathname = usePathname();
   const [capturing, setCapturing] = useState(false);
+  // Cursive Hebrew font. Not awaited: text falls back to the system font until it is ready.
+  useFonts({ [CURSIVE_FONT]: GveretLevin_400Regular });
   const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
 
   useEffect(() => {

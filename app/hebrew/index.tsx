@@ -41,7 +41,7 @@ export default function HebrewScreen() {
   const open = useCallback((target: HebrewHubTarget) => {
     if (target.kind === 'review') router.push('/hebrew/practice?mode=flashcards');
     else if (target.kind === 'topic') router.push(`/hebrew/topic/${target.topic}`);
-    else if (target.mode === 'typing' || target.mode === 'alphabet') router.push(`/hebrew/${target.mode}`);
+    else if (target.mode === 'typing' || target.mode === 'alphabet' || target.mode === 'cursive') router.push(`/hebrew/${target.mode}`);
     else router.push(`/hebrew/practice?mode=${target.mode}`);
   }, [router]);
 
