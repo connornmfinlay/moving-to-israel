@@ -8,13 +8,13 @@ import { MORE_ITEMS } from './MoreHub';
 /** Height of the bar above the bottom safe-area inset. */
 export const NAV_BAR_HEIGHT = 56;
 
-export type NavRoute = '/' | '/tasks' | '/life' | '/forgetting' | '/more';
+export type NavRoute = '/' | '/tasks' | '/life' | '/hebrew' | '/more';
 
 export const NAV_ITEMS: { label: string; route: NavRoute; icon: IconName; activeIcon: IconName }[] = [
   { label: 'Home', route: '/', icon: 'home-outline', activeIcon: 'home' },
   { label: 'Tasks', route: '/tasks', icon: 'checkbox-outline', activeIcon: 'checkbox' },
   { label: 'Bucket list', route: '/life', icon: 'star-outline', activeIcon: 'star' },
-  { label: 'Assistant', route: '/forgetting', icon: 'sparkles-outline', activeIcon: 'sparkles' },
+  { label: 'Hebrew', route: '/hebrew', icon: 'language-outline', activeIcon: 'language' },
   { label: 'More', route: '/more', icon: 'ellipsis-horizontal-circle-outline', activeIcon: 'ellipsis-horizontal-circle' },
 ];
 
