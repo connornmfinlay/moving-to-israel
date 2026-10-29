@@ -1,4 +1,6 @@
 import * as Notifications from 'expo-notifications';
+// Named: eslint's import/namespace can't see SDK 58's enums through the namespace import.
+import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
 /** Android notification channel used for task reminders (also the app.json default channel). */
@@ -93,7 +95,7 @@ export async function configureNotifications(
   if (os === 'android') {
     await api.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
       name: 'Task reminders',
-      importance: Notifications.AndroidImportance.HIGH,
+      importance: AndroidImportance.HIGH,
     });
   }
 }
